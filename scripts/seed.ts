@@ -16,6 +16,11 @@ const id = (name: string) => {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20)}`;
 };
 
+/** Fechas relativas a hoy: el mes pasado siempre se puede generar y queda vencido. */
+const now = new Date();
+const monthStart = (offset: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)).toISOString().slice(0, 10);
+const START = monthStart(-2);
+
 const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
 const auth = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -59,7 +64,7 @@ await sql.begin(async (tx) => {
     await tx`select app.create_default_roles(${id(c.key)}::uuid)`;
     await tx`select app.create_default_catalogs(${id(c.key)}::uuid)`;
     await tx`insert into app.seasons (id, tenant_id, name, starts_on, ends_on)
-      values (${id(`${c.key}.2027`)}, ${id(c.key)}, 'Temporada 2027', '2027-01-01', '2027-12-31')`;
+      values (${id(`${c.key}.2027`)}, ${id(c.key)}, ${`Temporada ${START.slice(0, 4)}/${monthStart(10).slice(0, 4)}`}, ${START}, ${monthStart(10)})`;
     await tx`insert into app.branches (id, tenant_id, name) values (${id(`${c.key}.sede`)}, ${id(c.key)}, ${c.branch})`;
     for (const s of c.sports) await tx`insert into app.sports (id, tenant_id, name) values (${id(`${c.key}.${s}`)}, ${id(c.key)}, ${s})`;
   }
@@ -117,11 +122,11 @@ await sql.begin(async (tx) => {
   const members = ["carolina", "mateo", "lucia", "bruno", ...Array.from({ length: 60 }, (_, i) => `h.persona.${i}`).filter((_, i) => i % 9 !== 0)];
   for (const [i, p] of members.entries()) {
     await tx`insert into app.memberships (tenant_id, person_id, membership_type_id, member_number, starts_on, created_by)
-      values (${id("horizonte")}, ${id(p)}, ${active!.id}, ${1001 + i}, '2026-03-01', ${id("h.secretaria")})`;
+      values (${id("horizonte")}, ${id(p)}, ${active!.id}, ${1001 + i}, ${START}, ${id("h.secretaria")})`;
   }
   await tx`insert into app.families (id, tenant_id, name, payer_id) values (${id("fam.acosta")}, ${id("horizonte")}, 'Familia Acosta', ${id("carolina")})`;
   for (const p of ["carolina", "mateo", "lucia"]) {
-    await tx`insert into app.family_members (tenant_id, family_id, person_id, joined_on) values (${id("horizonte")}, ${id("fam.acosta")}, ${id(p)}, '2026-03-01')`;
+    await tx`insert into app.family_members (tenant_id, family_id, person_id, joined_on) values (${id("horizonte")}, ${id("fam.acosta")}, ${id(p)}, ${START})`;
   }
   const category = async (key: string, sport: string, name: string, from: string, to: string, capacity: number, schedule: string) => {
     await tx`insert into app.categories (id, tenant_id, season_id, sport_id, branch_id, name, born_from, born_to, capacity, schedule, responsible, accepts_requests)
@@ -131,8 +136,19 @@ await sql.begin(async (tx) => {
   await category("cat.sub15", "Vóley", "Sub-15", "2012-01-01", "2013-12-31", 14, "Lunes y miércoles, 19 h");
   for (const [p, cat, sport] of [["mateo", "cat.sub13", "Fútbol"], ["lucia", "cat.sub15", "Vóley"]] as const) {
     await tx`insert into app.enrollments (tenant_id, person_id, category_id, sport_id, status, starts_on, created_by)
-      values (${id("horizonte")}, ${id(p)}, ${id(cat)}, ${id(`horizonte.${sport}`)}, 'active', '2027-01-01', ${id("h.secretaria")})`;
+      values (${id("horizonte")}, ${id(p)}, ${id(cat)}, ${id(`horizonte.${sport}`)}, 'active', ${START}, ${id("h.secretaria")})`;
   }
+
+  // Tarifas del ejemplo del brief: 12.000 por familia, 9.000 y 11.000 por deporte, 10 % por hermanos.
+  const fee = async (name: string, target: { type?: string; sport?: string }, amount: number, perFamily = false) => {
+    const [row] = await tx<{ id: string }[]>`insert into app.fees (tenant_id, name, membership_type_id, sport_id, per_family)
+      values (${id("horizonte")}, ${name}, ${target.type ?? null}, ${target.sport ?? null}, ${perFamily}) returning id`;
+    await tx`insert into app.fee_versions (tenant_id, fee_id, valid_from, amount_minor) values (${id("horizonte")}, ${row!.id}, ${START}, ${amount * 100})`;
+  };
+  await fee("Cuota social", { type: active!.id }, 12000, true);
+  await fee("Fútbol", { sport: id("horizonte.Fútbol") }, 9000);
+  await fee("Vóley", { sport: id("horizonte.Vóley") }, 11000);
+  await tx`update app.billing_settings set sibling_bp = 1000 where tenant_id = ${id("horizonte")}`;
 });
 await sql.end();
 

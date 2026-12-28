@@ -41,9 +41,9 @@ test("T02: el tutor ve sólo a los suyos, también cambiando el ID", async ({ pa
 
 test("cada rol ve su menú y las rutas ajenas responden 404", async ({ page }) => {
   await login(page, "porteria@horizonte.test");
-  await expect(page.getByText("Tu rol todavía no tiene tareas")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link")).toHaveCount(1);
-  for (const path of ["members", "members/new", "settings", "settings/users", "settings/roles", "audit"]) {
+  await expect(page.getByRole("link", { name: "Ir a portería" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link")).toHaveCount(2);
+  for (const path of ["members", "members/new", "settings", "settings/users", "settings/roles", "settings/access", "audit", "billing", "billing/payments"]) {
     expect((await page.goto(`/app/horizonte/${path}`))!.status(), path).toBe(404);
   }
 });

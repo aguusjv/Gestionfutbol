@@ -32,3 +32,17 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 26 | El tipo de archivo se reconoce por su contenido | El nombre y lo que declara el navegador se pueden falsear | Sólo PDF, JPG y PNG |
 | 27 | El entrenador ve la lista de su categoría por una función que no trae contactos ni documento | Menor exposición de datos de menores | Los contactos se piden a secretaría |
 | 28 | El CI corre en todas las ramas | Se detectan fallas antes de unir a `main` | Más minutos de GitHub Actions |
+| 29 | El descuento por hermanos y las becas no se suman: vale el mayor | Regla simple de explicar y sin cuotas negativas | Si un club quiere sumarlos hay que agregar la opción |
+| 30 | El descuento se redondea al centavo en cada cuota | Cada cuota cierra sola y el recibo coincide | El total puede diferir un centavo de calcularlo sobre la suma |
+| 31 | Se cobra el mes entero a quien estuvo activo antes de fin de mes | Es el supuesto acordado mientras el club no decida | No hay proporcional |
+| 32 | La cuota social familiar se emite una vez, a nombre del responsable de pago | Es una deuda del grupo, no de cada integrante | Si el grupo cambia, rige desde la próxima generación |
+| 33 | Una cuota por origen y mes, aunque cambie la tarifa | Evita cobrar dos veces al pasar de tarifa de disciplina a tarifa de categoría | Para corregir se anula y se vuelve a generar |
+| 34 | La generación y el pago se confirman con la firma de lo que se mostró | Si algo cambió en el medio, no se asienta otra cosa | Hay que volver a revisar |
+| 35 | La base escribe el movimiento de caja al registrar o revertir un pago | Nunca hay pago sin caja ni al revés | Lógica en disparadores |
+| 36 | Los pagos de un club se registran de a uno | Recibos sin huecos y sin imputar dos veces la misma deuda | Límite de velocidad por club, no entre clubes |
+| 37 | Anular una cuota pagada deja el dinero a favor | La plata entró; no se inventa una devolución | Devolver efectivo será un egreso de E4 |
+| 38 | La transferencia informada por la familia no cambia el saldo | Sólo tesorería puede ver si entró | Un paso manual |
+| 39 | El recibo se arma en PDF cuando se pide y no se guarda | Siempre refleja si fue revertido | Un cambio de nombre del club se ve en recibos viejos |
+| 40 | El carnet lleva un código al azar, sin datos, que se puede anular | Perderlo no expone a nadie | Una captura de pantalla sirve hasta anularlo; portería ve nombre y año de nacimiento |
+| 41 | Portería ve el motivo, nunca importes, y se vuelve a evaluar al registrar | Privacidad y estado al momento | Requiere conexión |
+| 42 | Un club nuevo empieza frenando con cualquier deuda vencida | Es el supuesto de la demo | Se cambia en Reglas de ingreso |

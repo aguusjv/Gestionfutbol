@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, ConfirmAction, FormSelect, Submit } from "@/components/action-form";
 import { DocumentForm } from "@/components/document-form";
@@ -43,6 +44,8 @@ export default async function PortalPersonPage({ params }: PageProps<"/portal/[c
           <span className="text-2xl font-bold tabular-nums [font-stretch:80%]">Socio N.º {member.member_number}</span> <MembershipBadge status={member.status} /> <span>Categoría {member.type}</span>
         </p>
       )}
+
+      {p.status === "active" && <Link href={`/portal/${club.slug}/people/${id}/card`} className={buttonClass("primary", "mb-8")}>Ver el carnet</Link>}
 
       <Section title="Deportes">
         {enrollments.length === 0 ? <Empty title="No tiene inscripciones." /> : (

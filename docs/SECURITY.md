@@ -19,6 +19,11 @@
 | Sobrecupo por altas simultáneas | Categoría bloqueada en la base | `enrollments.test.ts` |
 | Familia que aprueba su propio pedido | Políticas separadas para pedir y para gestionar | `enrollments.test.ts` |
 | Entrenador que mira otra disciplina | Permisos con alcance en RLS y función de lista sin contactos | `enrollments.test.ts`, `padron.spec.ts` |
+| Cobro duplicado o imputado de más | Clave de idempotencia, bloqueo por club y control en la base | `billing.test.ts`, `cuotas.spec.ts` |
+| Alterar o borrar un pago | Sólo se revierte una vez, con motivo y contrapartida | `billing.test.ts` |
+| Familia que se acredita un pago | El aviso queda pendiente hasta que tesorería lo confirma | `billing.test.ts`, `cuotas.spec.ts` |
+| Portería que ve deudas o documentos | Funciones que devuelven resultado y motivo, sin importes | `billing.test.ts`, `cuotas.spec.ts` |
+| Carnet copiado o de otro club | Código al azar, anulable y válido sólo en su club | `billing.test.ts`, `cuotas.spec.ts` |
 | Alterar la auditoría | Disparador que rechaza cambios y borrados | `roles.test.ts` |
 
 La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` no se expone por la API de Supabase.
@@ -33,6 +38,7 @@ La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` 
 7. **Retención y borrado** de datos personales: falta definir la política con asesoría legal.
 8. **Los archivos no pasan por un antivirus.** Se limita el tipo y se fuerza la descarga. Hace falta un análisis antes de recibir archivos reales.
 9. **El permiso de ver legajos es para todos los tipos.** Si el club carga aptos médicos, conviene separar ese permiso antes del piloto.
+10. **Un carnet compartido por captura funciona** hasta que se anule. Portería tiene que comparar nombre y edad.
 
 ## Antes de datos reales
 Segundo factor, invitaciones por correo, backup restaurado con tiempos medidos, revisión de permisos, alertas, política de privacidad y retención revisadas por un profesional, y contrato con el club. Este documento no certifica cumplimiento normativo.

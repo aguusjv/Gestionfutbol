@@ -46,70 +46,26 @@ erDiagram
 - `status_history` la escribe la base en cada cambio y no admite modificaciones.
 - Un número de socio queda atado a una persona por una restricción de exclusión.
 
-## Propuesto: E3
+## Construido (E3)
 ```mermaid
 erDiagram
-  fee_plans ||--o{ fee_plan_versions : versiona
+  fees ||--o{ fee_versions : versiona
   billing_runs ||--o{ charges : genera
   people ||--o{ charges : debe
+  people ||--o{ benefits : "tiene beca"
   charges ||--o{ payment_allocations : ""
   payments ||--o{ payment_allocations : imputa
-  payments ||--o| receipts : emite
-  payments ||--o| cash_movements : ingresa
-  people ||--o{ credential_tokens : porta
+  payments ||--o{ cash_movements : "ingresa y revierte"
+  cash_accounts ||--o{ cash_movements : ""
+  payment_notices |o--o| payments : confirma
+  people ||--o{ credentials : porta
   people ||--o{ access_events : pasa
+  people ||--o{ access_exceptions : ""
 ```
-
-```sql
-create table app.charges (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null,
-  person_id uuid not null,
-  family_id uuid,                              -- foto de la familia al generar
-  concept_id uuid not null,
-  source_type text not null check (source_type in ('membership','enrollment','manual','event')),
-  source_id uuid not null,
-  period date check (extract(day from period) = 1),
-  gross_minor bigint not null check (gross_minor > 0),
-  discount_minor bigint not null default 0 check (discount_minor between 0 and gross_minor),
-  net_minor bigint generated always as (gross_minor - discount_minor) stored,
-  rule_snapshot jsonb not null,                -- tarifa y descuento aplicados
-  due_on date not null,
-  voided_at timestamptz,
-  unique (tenant_id, id),
-  foreign key (tenant_id, person_id) references app.people (tenant_id, id)
-);
--- T05: volver a generar el mes no duplica.
-create unique index charges_recurring_key on app.charges (tenant_id, concept_id, source_type, source_id, period)
-  where period is not null and voided_at is null;
-
-create table app.payments (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null,
-  payer_person_id uuid,                        -- nulo: cobro sin identificar
-  amount_minor bigint not null check (amount_minor > 0),
-  method text not null check (method in ('cash','transfer','deposit','other')),
-  cash_account_id uuid not null,
-  paid_on date not null,
-  idempotency_key uuid not null,
-  reversed_at timestamptz,
-  unique (tenant_id, id),
-  unique (tenant_id, idempotency_key)          -- T07: repetir el pedido no duplica
-);
-
--- Se bloquean pago y cargos, en orden de id, antes de sumar lo imputado (T07: sin sobreimputar).
-create table app.payment_allocations (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null,
-  payment_id uuid not null,
-  charge_id uuid not null,
-  amount_minor bigint not null check (amount_minor > 0),
-  reversed_at timestamptz,
-  foreign key (tenant_id, payment_id) references app.payments (tenant_id, id),
-  foreign key (tenant_id, charge_id) references app.charges (tenant_id, id)
-);
-```
-El saldo se calcula, no se guarda: `net_minor` menos imputaciones vigentes. "Vencido" depende de la fecha y tampoco se guarda. E3 crea una caja mínima para que cada cobro tenga su ingreso; E4 suma cierres y conciliación.
+- El saldo se calcula en la vista `charge_balances`, no se guarda. "Vencido" depende de la fecha y tampoco se guarda.
+- `charges.rule` guarda la tarifa y el descuento aplicados.
+- `billing_settings`, `access_policies` y `receipt_counters` tienen una fila por club.
+- El recibo es el pago numerado; no hay tabla aparte.
 
 ## Propuesto: P1 (E4 y E5)
 ```mermaid

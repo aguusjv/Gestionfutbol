@@ -119,7 +119,7 @@ export async function setCatalogActive(context: Context, kind: CatalogKind, id: 
 export type Overview = {
   people: number | null; unverified: number | null; portal_users: number | null;
   has_contact: boolean; branches: number; sports: number; staff: number | null;
-  members: number | null; seasons: number; requests: number; documents: number;
+  members: number | null; seasons: number; requests: number; documents: number; notices: number; fees: number;
 };
 
 export const getOverview = (context: Context) =>
@@ -138,6 +138,9 @@ export const getOverview = (context: Context) =>
           and sport_id in (select app.sports_with('enrollments.manage'))) as requests,
         case when app.can('documents.manage') then
           (select count(*)::int from app.person_documents where status = 'pending') else 0 end as documents,
+        case when app.can('payments.manage') then
+          (select count(*)::int from app.payment_notices where status = 'pending') else 0 end as notices,
+        (select count(*)::int from app.fees where is_active) as fees,
         (select contact_email is not null or contact_phone is not null from app.tenants) as has_contact,
         (select count(*)::int from app.branches where is_active) as branches,
         (select count(*)::int from app.sports where is_active) as sports,

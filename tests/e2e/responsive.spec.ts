@@ -19,7 +19,7 @@ test("administración", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page, "admin@horizonte.test");
   for (const path of ["dashboard", "members", "members/new", "members/import", "families", "families/new", "sports", "sports/new", "documents",
-    "settings", "settings/catalog", "settings/records", "settings/users", "settings/roles", "audit"]) {
+    "settings", "settings/catalog", "settings/records", "settings/access", "billing", "billing/run", "billing/fees", "billing/payments", "gate", "settings/users", "settings/roles", "audit"]) {
     await check(page, `/app/horizonte/${path}`);
   }
   await page.getByRole("button", { name: "Menú" }).click();
@@ -29,7 +29,7 @@ test("administración", async ({ page }) => {
   await page.getByRole("link", { name: "Acosta, Mateo" }).click();
   await expect(page.getByRole("heading", { name: "Acosta, Mateo" })).toBeVisible();
   const person = new URL(page.url()).pathname;
-  for (const path of [person, `${person}/edit`, `${person}/club`, `${person}/documents`]) await check(page, path);
+  for (const path of [person, `${person}/edit`, `${person}/club`, `${person}/documents`, `${person}/account`, `${person}/card`]) await check(page, path);
   await page.goto("/app/horizonte/families");
   await page.getByRole("link", { name: "Familia Acosta" }).click();
   await expect(page.getByRole("heading", { name: "Familia Acosta" })).toBeVisible();
@@ -57,9 +57,12 @@ test("importación", async ({ page }) => {
 test("portal y plataforma", async ({ page }) => {
   await login(page, "acosta@familias.test");
   await check(page, "/portal/horizonte");
+  await check(page, "/portal/horizonte/account");
+  await page.goto("/portal/horizonte");
   await page.getByRole("link", { name: /Mateo Acosta/ }).click();
   await expect(page.getByRole("heading", { name: "Mateo Acosta" })).toBeVisible();
-  await check(page, new URL(page.url()).pathname);
+  const child = new URL(page.url()).pathname;
+  for (const path of [child, `${child}/card`]) await check(page, path);
   await page.context().clearCookies();
   await login(page, "operador@plataforma.test");
   await check(page, "/platform");

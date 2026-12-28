@@ -14,6 +14,7 @@ export default async function PersonLayout({ children, params }: LayoutProps<"/a
       <Tabs label="Ficha" items={[
         { href: `${base}/${id}`, label: "Datos" },
         { href: `${base}/${id}/club`, label: "Socio e inscripciones" },
+        ...(can("charges.read") ? [{ href: `${base}/${id}/account`, label: "Cuenta" }] : []),
         ...(can("documents.read") ? [{ href: `${base}/${id}/documents`, label: "Documentación" }] : []),
       ]} />
       {children}

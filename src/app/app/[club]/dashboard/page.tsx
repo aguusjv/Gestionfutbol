@@ -17,12 +17,14 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
     { done: data.branches > 0, label: "Agregar la primera sede", href: `${base}/settings/catalog` },
     { done: data.sports > 0, label: "Agregar las disciplinas", href: `${base}/settings/catalog` },
     { done: data.seasons > 0, label: "Crear la temporada", href: `${base}/settings/catalog` },
+    { done: data.fees > 0, label: "Definir las tarifas", href: `${base}/billing/fees` },
     { done: (data.staff ?? 0) > 1, label: "Invitar a otra persona del equipo", href: `${base}/settings/users` },
     { done: (data.people ?? 0) > 0, label: "Importar el padrón o cargar la primera persona", href: `${base}/members/import` },
   ] : [];
   const tasks = [
     { count: data.requests, one: "pedido de inscripción para responder", many: "pedidos de inscripción para responder", href: `${base}/sports` },
     { count: data.documents, one: "documento para revisar", many: "documentos para revisar", href: `${base}/documents` },
+    { count: data.notices, one: "transferencia para confirmar", many: "transferencias para confirmar", href: `${base}/billing` },
   ].filter((t) => t.count > 0);
   const pending = steps.filter((s) => !s.done).length;
 
@@ -70,7 +72,7 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
           <Link href={`${base}/sports`} className={buttonClass("secondary")}>Ver categorías e inscriptos</Link>
         </Section>
       ) : (
-        <Empty title="Tu rol todavía no tiene tareas en el sistema.">
+        can("gate.use") ? <Link href={`${base}/gate`} className={buttonClass("primary", "min-h-16 w-full max-w-md text-lg")}>Ir a portería</Link> : <Empty title="Tu rol todavía no tiene tareas en el sistema.">
           Las funciones de tu área se habilitan en las próximas etapas. Si necesitás consultar algo ahora, pedile el permiso a quien administra el club.
         </Empty>
       )}
