@@ -77,6 +77,15 @@ describe("T04 y T05 · generación de cuotas", () => {
     expect((await payments.getAccount(s.treasurer, s.mateo)).charges).toHaveLength(3);
   });
 
+  it("la base rechaza una segunda cuota del mismo origen y mes aunque se escriba directo", async () => {
+    const s = await acosta();
+    await s.generate();
+    const copy = () => admin()`insert into app.charges (tenant_id, person_id, kind, description, source_id, period, gross_minor, due_on, created_by)
+      select tenant_id, person_id, kind, description, source_id, period, gross_minor, due_on, created_by from app.charges
+      where tenant_id = ${s.club.id} and person_id = ${s.mateo}`;
+    await expect(copy()).rejects.toMatchObject({ code: "23505", constraint_name: "charges_recurring_key" });
+  });
+
   it("una tarifa nueva rige desde su mes y no toca lo generado", async () => {
     const s = await acosta();
     await s.generate();
