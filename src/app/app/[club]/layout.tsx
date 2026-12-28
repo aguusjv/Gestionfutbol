@@ -22,6 +22,7 @@ export default async function ClubLayout({ children, params }: LayoutProps<"/app
     canSomewhere("enrollments.read") && { href: `${base}/sports`, label: "Categorías", icon: "sports" },
     can("charges.read") && { href: `${base}/billing`, label: "Cuotas y pagos", icon: "billing" },
     can("cash.read") && { href: `${base}/treasury`, label: "Tesorería", icon: "treasury" },
+    canSomewhere("budgets.read") && { href: `${base}/expenses`, label: "Gastos y presupuestos", icon: "expenses" },
     can("gate.use") && { href: `${base}/gate`, label: "Portería", icon: "gate" },
     can("documents.manage") && { href: `${base}/documents`, label: "Documentación", icon: "documents" },
     can("settings.manage") && { href: `${base}/settings`, label: "Datos del club", icon: "club" },

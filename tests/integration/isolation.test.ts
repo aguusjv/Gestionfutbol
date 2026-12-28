@@ -4,6 +4,7 @@ import { assignRole, inviteStaff, revokeUser } from "@/modules/identity/service"
 import * as billing from "@/modules/billing/service";
 import * as documents from "@/modules/documents/service";
 import * as imports from "@/modules/imports/service";
+import * as expenses from "@/modules/expenses/service";
 import * as gate from "@/modules/gate/service";
 import * as members from "@/modules/members/service";
 import * as payments from "@/modules/payments/service";
@@ -58,6 +59,17 @@ describe("T01 · aislamiento entre clubes", () => {
     const review = await treasury.closeAccount(adminB.context, closing, null);
     await treasury.closeAccount(adminB.context, closing, "preview" in review ? review.preview.signature : null);
     await reconcile.importStatement(adminB.context, bank!.id, "b.csv", new TextEncoder().encode("Fecha;Importe\n02/01/2026;10"));
+    // Presupuestos: pide administración y aprueba la comisión, porque nadie aprueba lo propio.
+    const [budgetId, expenseId] = [crypto.randomUUID(), crypto.randomUUID()];
+    await expenses.updateExpenseSettings(adminB.context, { secondFrom: null, allowSelf: false });
+    await expenses.createBudget(adminB.context, { id: budgetId, name: "Presupuesto B", sportId: null, startsOn: "2026-01-01", endsOn: "2026-12-31", authorized: 5000n });
+    await expenses.adjustBudget(adminB.context, { id: crypto.randomUUID(), budgetId, amount: 100n, reason: "Ampliación" });
+    await expenses.createEvent(adminB.context, { id: crypto.randomUUID(), name: "Viaje B", sportId: null, occursOn: "2026-12-30" });
+    const [concept] = await expenses.listExpenseCategories(adminB.context);
+    await expenses.saveExpense(adminB.context, { id: expenseId, budgetId, categoryId: concept!.id, eventId: null, title: "Gasto de B", reason: "Prueba", supplier: null, amount: 100n, neededOn: null });
+    await expenses.moveExpense(adminB.context, expenseId, "submit");
+    await expenses.moveExpense((await b.member("board")).context, expenseId, "approve");
+    await expenses.addDocument(adminB.context, { kind: "receipt", requestId: expenseId, description: "Factura", amount: 100n, issuedOn: today(), number: "1" }, null);
     await gate.createException(adminB.context, { personId: personB, validUntil: today(), reason: "Prueba" });
     await gate.getCredential(adminB.context, personB);
     await gate.registerAccess(adminB.context, personB, "search", true);

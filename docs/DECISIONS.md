@@ -56,3 +56,13 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 50 | Conciliar en forma automática exige una única posibilidad de cada lado | Un par equivocado es peor que uno pendiente | Los importes repetidos se resuelven a mano |
 | 51 | El extracto se lee por sus títulos, sin pantalla para elegir columnas | Menos pasos para el caso común | Un banco con otros títulos exige renombrarlos; se suman a la lista al conocerlos |
 | 52 | La exportación rechaza filtros que no entiende; la pantalla los ignora | Ignorarlos bajaría más datos que los pedidos | — |
+| 53 | Disponible, comprometido y pagado se calculan; no se guardan | No pueden quedar desfasados de los gastos y los pagos | Cada consulta suma |
+| 54 | Todos los cambios de estado de un gasto pasan por una función de la base, que bloquea el gasto y el presupuesto | Dos aprobaciones a la vez no superan lo autorizado | Lógica en SQL |
+| 55 | Aprobar reserva, pagar mueve la caja y rendir no mueve nada | Es la regla del brief y evita contar dos veces | La plata devuelta se carga como ingreso aparte |
+| 56 | Administración no puede aprobar gastos de fábrica | Configurar el club no es autorizar gastos | Un club chico tiene que dar el permiso o el rol de comisión directiva |
+| 57 | Nadie aprueba lo que pidió o rindió, y los dos aprobadores son personas distintas | Separación de funciones | Se puede desactivar por club, y queda registrado |
+| 58 | El importe autorizado no se edita: se amplía o recorta con motivo | Queda la historia de quién autorizó qué | — |
+| 59 | Un presupuesto es de una disciplina o de todo el club, sin partidas ni tabla de subcomisiones | La subcomisión es un rol limitado a su disciplina y varios presupuestos cumplen de partidas | Dos subcomisiones de la misma disciplina ven lo mismo |
+| 60 | Un aporte es un cargo común atado al evento | Se cobra, se recibe y se revierte como cualquier cuota | Frena el ingreso en portería si vence, igual que una cuota |
+| 61 | La subcomisión ve cuánto se juntó, no quién debe | Privacidad de las familias | El detalle lo consulta con tesorería |
+| 62 | Tesorería puede pedir gastos, pero no aprobarlos | En la práctica carga servicios y facturas | Pide y paga la misma persona, con otra que aprueba en el medio |

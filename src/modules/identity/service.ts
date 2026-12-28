@@ -182,7 +182,8 @@ const requires: Record<string, string> = {
   "people.import": "people.read", "members.manage": "people.read", "families.manage": "people.read",
   "enrollments.manage": "enrollments.read", "documents.manage": "documents.read", "documents.files": "documents.read",
   "charges.read": "people.read", "charges.manage": "charges.read", "payments.manage": "charges.read", "fees.manage": "charges.read",
-  "cash.read": "charges.read", "gate.override": "gate.use",
+  "cash.read": "charges.read", "cash.manage": "cash.read", "cash.reopen": "cash.read",
+  "budgets.manage": "budgets.read", "expenses.request": "budgets.read", "expenses.approve": "budgets.read", "gate.override": "gate.use",
 };
 
 export async function setRolePermissions(context: Context, roleId: string, requested: string[]) {

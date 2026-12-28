@@ -117,7 +117,7 @@ async function spendable(tx: Tx, accountId: string, amount: bigint, field: strin
 }
 
 /** Registra un ingreso, un gasto o un cobro sin identificar. Repetir el envío no lo duplica. */
-export async function createEntry(context: Context, input: EntryInput, file: Uint8Array | null, confirmed = false): Promise<{ id: string } | Overdraft> {
+export async function createEntry(context: Context, input: EntryInput & { expenseId?: string }, file: Uint8Array | null, confirmed = false): Promise<{ id: string } | Overdraft> {
   const mime = file ? checkFile(file) : null;
   const id = randomUUID();
   const path = file ? `${context.tenantId}/${id}` : null;
@@ -138,15 +138,15 @@ export async function createEntry(context: Context, input: EntryInput, file: Uin
   }
 }
 
-export async function insertEntry(tx: Tx, context: Context, input: EntryInput, file: { id: string; path: string | null; mime: FileMime | null }, confirmed: boolean) {
+export async function insertEntry(tx: Tx, context: Context, input: EntryInput & { expenseId?: string }, file: { id: string; path: string | null; mime: FileMime | null }, confirmed: boolean) {
   const overdraft = await spendable(tx, input.cashAccountId, input.kind === "expense" ? input.amount : 0n, "cashAccountId", confirmed);
   if (overdraft) return overdraft;
   const [categoryId, sportId] = input.kind === "unidentified" ? [null, null] : [input.categoryId, input.sportId];
   const [row] = await tx<{ id: string }[]>`
     insert into app.cash_entries (id, tenant_id, kind, cash_account_id, category_id, sport_id, amount_minor, occurred_on, description, counterpart,
-      reference, file_path, file_mime, idempotency_key, created_by)
+      reference, file_path, file_mime, idempotency_key, expense_request_id, created_by)
     values (${file.id}, ${context.tenantId}, ${input.kind}, ${input.cashAccountId}, ${categoryId}, ${sportId}, ${input.amount}, ${input.occurredOn},
-      ${input.description}, ${input.counterpart}, ${input.reference}, ${file.path}, ${file.mime}, ${input.key}, ${context.userId})
+      ${input.description}, ${input.counterpart}, ${input.reference}, ${file.path}, ${file.mime}, ${input.key}, ${input.expenseId ?? null}, ${context.userId})
     on conflict on constraint cash_entries_idempotency_key do nothing returning id`;
   if (!row) {
     const [previous] = await tx<{ id: string }[]>`select id from app.cash_entries where idempotency_key = ${input.key}

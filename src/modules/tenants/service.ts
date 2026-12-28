@@ -119,7 +119,7 @@ export async function setCatalogActive(context: Context, kind: CatalogKind, id: 
 export type Overview = {
   people: number | null; unverified: number | null; portal_users: number | null;
   has_contact: boolean; branches: number; sports: number; staff: number | null;
-  members: number | null; seasons: number; requests: number; documents: number; notices: number; unidentified: number; fees: number;
+  members: number | null; seasons: number; requests: number; documents: number; notices: number; unidentified: number; to_approve: number; to_pay: number; to_review: number; observed: number; fees: number;
 };
 
 export const getOverview = (context: Context) =>
@@ -142,6 +142,14 @@ export const getOverview = (context: Context) =>
           (select count(*)::int from app.payment_notices where status = 'pending') else 0 end as notices,
         case when app.can('cash.read') then (select count(*)::int from app.cash_entries e where e.kind = 'unidentified' and e.reversed_at is null
           and not exists (select 1 from app.payments y where y.entry_id = e.id and y.reversed_at is null)) else 0 end as unidentified,
+        (select count(*)::int from app.expense_requests r where r.status = 'submitted' and r.budget_id in (select app.budgets_with('expenses.approve'))
+          and (coalesce((select allow_self_approval from app.expense_settings), false) or app.uid() not in (r.created_by, r.submitted_by))
+          and not exists (select 1 from app.expense_approvals a where a.request_id = r.id and a.round = r.round and a.approver_id = app.uid())) as to_approve,
+        case when app.can('cash.manage') then (select count(*)::int from app.expense_balances where status = 'approved' and pending_minor > 0) else 0 end as to_pay,
+        (select count(*)::int from app.expense_requests r where r.status = 'settling'
+          and (app.can('cash.manage') or r.budget_id in (select app.budgets_with('expenses.approve')))
+          and (coalesce((select allow_self_approval from app.expense_settings), false) or r.settled_by <> app.uid())) as to_review,
+        (select count(*)::int from app.expense_requests r where r.status = 'observed' and r.budget_id in (select app.budgets_with('expenses.request'))) as observed,
         (select count(*)::int from app.fees where is_active) as fees,
         (select contact_email is not null or contact_phone is not null from app.tenants) as has_contact,
         (select count(*)::int from app.branches where is_active) as branches,

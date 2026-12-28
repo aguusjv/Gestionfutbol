@@ -25,6 +25,8 @@
 | Portería que ve deudas o documentos | Funciones que devuelven resultado y motivo, sin importes | `billing.test.ts`, `cuotas.spec.ts` |
 | Carnet copiado o de otro club | Código al azar, anulable y válido sólo en su club | `billing.test.ts`, `cuotas.spec.ts` |
 | Cambiar una caja ya cerrada | Control en la base, con bloqueo contra cierres simultáneos; reapertura con permiso y motivo | `treasury.test.ts`, `tesoreria.spec.ts` |
+| Gastar sin autorización o por encima del presupuesto | Los estados sólo cambian en `app.move_expense`; pago y aprobación con bloqueo; quien pide no aprueba | `expenses.test.ts`, `gastos.spec.ts` |
+| Subcomisión que mira gastos de otra disciplina o deudas de familias | RLS por disciplina; los aportes se le muestran sólo en total | `expenses.test.ts`, `gastos.spec.ts` |
 | Contar dos veces un cobro | Un solo pago vigente por cobro y un solo renglón del extracto por movimiento | `treasury.test.ts` |
 | Alterar la auditoría | Disparador que rechaza cambios y borrados | `roles.test.ts` |
 

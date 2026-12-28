@@ -85,23 +85,22 @@ erDiagram
 - `ledger` es la vista que explica cada movimiento. Informes, pantalla y CSV salen de ahí.
 - `check_open_period` rechaza movimientos con fecha cerrada y espera al cierre que esté en curso.
 
-## Propuesto: P1 (E5)
+## Presupuestos y gastos (E5)
 ```mermaid
 erDiagram
-  committees ||--o{ budgets : administra
+  sports |o--o{ budgets : "de una disciplina o de todo el club"
   budgets ||--o{ budget_adjustments : ajusta
   budgets ||--o{ expense_requests : recibe
-  expense_requests ||--o{ approvals : requiere
-  expense_requests ||--o| commitments : reserva
-  commitments ||--o{ commitment_events : "aprueba, ejecuta, libera"
-  expense_requests ||--o{ expense_payments : paga
-  expense_payments ||--|| cash_movements : egresa
-  expense_requests ||--o| settlements : rinde
-  cash_accounts ||--o{ cash_movements : ""
+  club_events |o--o{ expense_requests : agrupa
+  club_events |o--o{ charges : aportes
+  expense_requests ||--o{ expense_approvals : "una por persona y vuelta"
+  expense_requests ||--o{ expense_events : recorrido
+  expense_requests ||--o{ expense_documents : "cotizaciones y comprobantes"
+  expense_requests ||--o{ cash_entries : "se paga con"
 ```
-- Aprobar bloquea la fila del presupuesto, recalcula el disponible y recién entonces reserva (T12).
-- Pagar crea egreso y ejecuta compromiso en la misma transacción.
-- Rendir no genera movimientos. Un aporte de familias es un cargo cobrado: suma caja y no presupuesto (T14).
+- `move_expense` es el único camino para cambiar el estado: borrador, enviado, observado, rechazado, aprobado, en rendición, rendido o cancelado.
+- Disponible = autorizado + ajustes - aprobado sin liberar. Comprometido = aprobado - liberado - pagado. Los dan `budget_balances` y `expense_balances`.
+- Pagar es un egreso común de `cash_entries` atado al gasto. Rendir no genera movimientos.
 
 ## Propuesto: P2 (E6 y E7)
 Una sola tabla de ocupación, `calendar_events`, para entrenamientos, partidos, reservas y mantenimiento. La superposición la impide la base:

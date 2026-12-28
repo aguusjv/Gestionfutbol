@@ -8,7 +8,7 @@ Cada entrega es un corte usable y se cierra con sus pruebas. Los tiempos son de 
 | **E2** ✓ | Socios, grupo familiar, inscripciones con cupo, importador, legajos con archivos privados | T03, T04 (armado) | Hecho |
 | **E3** ✓ | Tarifas, generación de cuotas, pagos, imputación, recibos, carnet y portería | T04 a T09 | Hecho |
 | **E4** ✓ | Cajas, movimientos, conciliación, cierres, informes | T19 | Hecho |
-| **E5** | Presupuesto, solicitudes, aprobaciones, pagos y rendición | T10 a T14 | 1 a 3 h |
+| **E5** ✓ | Presupuestos, solicitudes, aprobaciones, pagos, rendición y aportes | T10 a T14 | Hecho |
 | **E6** | Planteles, asistencia, partidos | T16 | 1 a 2 h |
 | **E7** | Agenda, espacios, reservas, avisos | T15, T21 | 1 a 3 h |
 | **E8** | Segundo factor, backups, monitoreo, endurecimiento | T17, T20, T21 | 1 a 2 h, más ensayo de restauración |
@@ -16,13 +16,11 @@ Cada entrega es un corte usable y se cierra con sus pruebas. Los tiempos son de 
 
 E2 y E3 completan P0, el recorrido de la familia Acosta.
 
-## Próximo: E5
-1. Presupuesto por disciplina o comisión, con ajustes autorizados.
-2. Solicitud de gasto con comprobantes y estado.
-3. Aprobación que reserva presupuesto sin mover la caja, con separación entre quien pide y quien aprueba.
-4. Pago parcial o total del gasto aprobado, desde Tesorería.
-5. Rendición con faltantes y observaciones, sin otro movimiento de caja.
-6. Aportes de familias para un viaje o evento, que no amplían el presupuesto.
+## Próximo: E6
+1. Plantel de cada categoría, a partir de las inscripciones activas.
+2. Entrenamientos y asistencia desde el celular, para quien entrena sólo su disciplina.
+3. Partidos: rival, fecha, convocados y resultado.
+4. Asistencia y convocatorias visibles para la familia en el portal.
 
 ## Decisiones del club que hacen falta
 | Para | Pregunta | Supuesto si no hay respuesta |
@@ -31,5 +29,5 @@ E2 y E3 completan P0, el recorrido de la familia Acosta.
 | E3 | ¿Cuánta deuda frena el ingreso? | Política por club: umbral y días de gracia. En la demo, saldo cero |
 | E3 | Alta o baja a mitad de mes, ¿se cobra entero o proporcional? | Mes entero. La opción proporcional todavía no existe |
 | E3 | ¿Qué pasa con el acceso del tutor cuando la persona cumple 18? | Se avisa y decide el club |
-| E5 | ¿Quién aprueba los gastos y desde qué importe hacen falta dos personas? | Aprueba comisión directiva; nadie aprueba lo que pidió. Un solo nivel, sin límite de importe |
+| E5 | ¿Quién aprueba los gastos y desde qué importe hacen falta dos personas? | Aprueba comisión directiva; nadie aprueba lo que pidió. Alcanza con una persona hasta que el club fije un importe en Reglas. En la demo, dos desde 500.000 |
 | E8 | Hosting, proveedor de correo y su costo | Nada se contrata sin autorización |

@@ -89,6 +89,13 @@ export async function requireStaff(slug: string, permission?: string) {
   return session;
 }
 
+/** Para pantallas que también sirven a quien tiene el permiso sólo en una disciplina. La base recorta lo que ve. */
+export async function requireStaffSomewhere(slug: string, permission: string) {
+  const session = await requireClub(slug);
+  if (!session.club.is_staff || !session.canSomewhere(permission)) notFound();
+  return session;
+}
+
 export const isPlatformAdmin = cache(async () => {
   const { userId } = await requireAccount();
   const rows = await withContext({ userId, tenantId: null }, (tx) =>

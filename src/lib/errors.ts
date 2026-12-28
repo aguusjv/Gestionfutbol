@@ -38,6 +38,14 @@ const messages = {
   difference_needs_note: "Hay diferencia: explicala en las observaciones.",
   account_has_balance: "Todavía tiene saldo. Transferilo a otra caja antes de desactivarla.",
   entry_identified: "Ese cobro ya se asignó a un pago. Revertí primero el pago.",
+  budget_exceeded: "No alcanza el presupuesto disponible. Hace falta una ampliación autorizada o un importe menor.",
+  budget_closed: "Ese presupuesto está cerrado.",
+  self_approval: "No podés aprobar algo que pediste o rendiste vos. Tiene que hacerlo otra persona.",
+  expense_overpaid: "Supera lo que falta pagar de este gasto. Actualizá la página y revisá.",
+  expense_unpaid: "Todavía falta pagar una parte. Pagala o liberá lo que no se va a usar.",
+  expense_in_settlement: "El gasto está en rendición o ya se rindió. Primero hay que devolver la rendición.",
+  settlement_empty: "Cargá al menos un comprobante antes de rendir.",
+  settlement_short: "Los comprobantes no llegan a lo pagado. Explicá la diferencia.",
   line_mismatch: "El movimiento elegido no coincide con el renglón del extracto.",
   payment_repeated: "Ese envío ya se usó para otro pago. Actualizá la página y volvé a cargarlo.",
   credential_invalid: "El código no es válido o fue anulado. Buscá a la persona por nombre o documento.",
@@ -75,7 +83,7 @@ export function toDomainError(error: unknown): DomainError | undefined {
     }
     const known: Record<string, ErrorCode> = {
       enrollments_open_key: "already_enrolled", memberships_open_key: "already_member",
-      family_members_current_key: "in_other_family", charges_recurring_key: "plan_changed", payments_entry_key: "invalid_transition", bank_lines_movement_key: "invalid_transition",
+      family_members_current_key: "in_other_family", charges_recurring_key: "plan_changed", payments_entry_key: "invalid_transition", expense_approvals_once: "invalid_transition", bank_lines_movement_key: "invalid_transition",
     };
     return new DomainError(known[pg.constraint_name ?? ""] ?? "duplicate");
   }

@@ -26,6 +26,10 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
     { count: data.documents, one: "documento para revisar", many: "documentos para revisar", href: `${base}/documents` },
     { count: data.notices, one: "transferencia para confirmar", many: "transferencias para confirmar", href: `${base}/billing` },
     { count: data.unidentified, one: "cobro sin identificar", many: "cobros sin identificar", href: `${base}/treasury/unidentified` },
+    { count: data.to_approve, one: "gasto para aprobar", many: "gastos para aprobar", href: `${base}/expenses?status=submitted` },
+    { count: data.to_pay, one: "gasto aprobado para pagar", many: "gastos aprobados para pagar", href: `${base}/expenses?status=approved` },
+    { count: data.to_review, one: "rendición para revisar", many: "rendiciones para revisar", href: `${base}/expenses?status=settling` },
+    { count: data.observed, one: "gasto para corregir", many: "gastos para corregir", href: `${base}/expenses?status=observed` },
   ].filter((t) => t.count > 0);
   const pending = steps.filter((s) => !s.done).length;
 
@@ -71,6 +75,10 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
       ) : canSomewhere("enrollments.read") ? (
         <Section title="Tus categorías">
           <Link href={`${base}/sports`} className={buttonClass("secondary")}>Ver categorías e inscriptos</Link>
+        </Section>
+      ) : canSomewhere("budgets.read") ? (
+        <Section title="Gastos y presupuestos">
+          <Link href={`${base}/expenses`} className={buttonClass("secondary")}>Ver gastos y pedir uno</Link>
         </Section>
       ) : (
         can("gate.use") ? <Link href={`${base}/gate`} className={buttonClass("primary", "min-h-16 w-full max-w-md text-lg")}>Ir a portería</Link> : <Empty title="Tu rol todavía no tiene tareas en el sistema.">

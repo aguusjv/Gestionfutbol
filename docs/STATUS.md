@@ -1,6 +1,6 @@
 # Estado
 
-Al 28/12/2026. Entrega actual: **E4 terminada en local**. No hay ambiente publicado, ni datos reales, ni servicios contratados.
+Al 28/12/2026. Entrega actual: **E5 terminada en local**. No hay ambiente publicado, ni datos reales, ni servicios contratados.
 
 | Área | Estado | Detalle |
 |---|---|---|
@@ -25,15 +25,20 @@ Al 28/12/2026. Entrega actual: **E4 terminada en local**. No hay ambiente public
 | Conciliación con extracto CSV o XLSX | Funcional | Un renglón contra un movimiento. No agrupa varios pagos en un depósito. Sin conexión con el banco |
 | Cierre de caja con diferencia y reapertura | Funcional | Por caja; no hay un cierre único de todo el club |
 | Informes de tesorería y exportación CSV | Funcional | Período, caja, concepto y disciplina. Sin XLSX ni PDF |
+| Presupuestos por disciplina o de todo el club, con ampliaciones y recortes | Funcional | Sin partidas dentro de un presupuesto: se crean varios |
+| Gastos: pedido, observación, aprobación, rechazo, liberación y pago en partes | Funcional | Uno o dos aprobadores según importe. Proveedor como texto; un gasto no se reparte entre disciplinas |
+| Rendición con comprobantes y expediente en PDF | Funcional | El PDF resume el recorrido; los archivos adjuntos se bajan aparte. La plata que sobra y vuelve se carga como ingreso en Tesorería |
+| Viajes y eventos con aportes de familias | Funcional | Se piden por categoría y por un importe igual para todos; para excluir a alguien se anula su cargo |
+| Avisos por correo de gastos para aprobar o pagar | Pendiente | Se ven en Inicio. Los avisos llegan en E7 |
 | Carnet con código y portería | Funcional | Necesita conexión: no funciona sin Internet |
 | Pago en línea | Pendiente | E9, requiere cuenta de Mercado Pago |
-| Presupuesto, aprobación de gastos, asistencia, agenda | Pendiente | Ver [ROADMAP](ROADMAP.md) |
+| Planteles, asistencia, partidos, agenda | Pendiente | Ver [ROADMAP](ROADMAP.md) |
 
 ## Pruebas ejecutadas
 | Suite | Resultado |
 |---|---|
-| Unitarias e integración contra Postgres 17 local | 143 de 143 |
-| Navegador (Chrome, 1280 px y 360 px) | 23 de 23 |
+| Unitarias e integración contra Postgres 17 local | 157 de 157 |
+| Navegador (Chrome, 1280 px y 360 px) | 25 de 25 |
 | Lint, tipos y build | Sin errores |
 
 - **T01** (aislamiento entre clubes): cubierto en servicio, SQL directo, páginas, exportación y archivos.
@@ -41,13 +46,15 @@ Al 28/12/2026. Entrega actual: **E4 terminada en local**. No hay ambiente public
 - **T03** (importar, repetir la importación, errores por fila): cubierto en servicio y navegador. Una planilla de 5.000 filas se importa en menos de 5 segundos en local.
 - **T04** (familia Acosta, 28.800 con descuento) y **T05** (repetir la generación, también en paralelo): cubiertos en servicio y navegador. 3.000 socios se generan en pocos segundos en local.
 - **T06** (pago parcial y total, caja una sola vez), **T07** (pagos simultáneos, repetidos y sobreimputación), **T08** (portería antes y después de pagar) y **T09** (recibos y cuenta sólo para quien corresponde): cubiertos.
+- **T10** (aprobar reserva y no mueve la caja), **T11** (pagar en partes y rendir sin mover la caja), **T12** (aprobaciones simultáneas), **T13** (cancelar antes y después de un pago parcial) y **T14** (cobrar un aporte de 15.000 baja la deuda, sube la caja y no cambia el presupuesto): cubiertos en servicio con los importes del caso B del brief. T10 y T11 también en navegador.
+- **Gastos simultáneos**: dos aprobaciones, dos pagos o un recorte y una aprobación a la vez nunca superan el presupuesto ni lo aprobado.
 - **T19** (exportación y cierre): los totales del CSV coinciden con los movimientos en servicio y navegador, respetan filtros y permisos, y se neutralizan las fórmulas.
 - **Cierre simultáneo**: con gastos entrando al mismo tiempo, cada uno queda contado en el cierre o rechazado.
 - **Extractos**: probados con archivos ficticios. Falta probar con extractos reales de cada banco, que pueden traer otros títulos.
 - **Cámara**: probada en Chrome con un video simulado del código. Falta probarla con teléfonos y luz reales.
 - **Lentitud corregida en el importador (venía de E2)**: en una base recién creada, 5.000 filas tardaban hasta 6 s porque la consulta comparaba todas las filas entre sí. Ahora tardan cerca de 2 s con la suite completa corriendo.
 - **T21** (360 px, teclado, errores): parcial. Revisado con axe sin fallas y sin desborde en las pantallas de `responsive.spec.ts`. Falta prueba manual con lector de pantalla y corte de red.
-- Control de las pruebas: al quitar a propósito el filtro de club, RLS de una tabla, el resguardo del último administrador, el bloqueo del cupo o los controles de sobreimputación, cuota duplicada, período cerrado o cobro ya asignado, las suites fallan.
+- Control de las pruebas: al quitar a propósito el filtro de club, RLS de una tabla, el resguardo del último administrador, el bloqueo del cupo o los controles de sobreimputación, gasto aprobado por quien lo pidió, presupuesto excedido, pago de más, cuota duplicada, período cerrado o cobro ya asignado, las suites fallan.
 
 ## No probado
 Rendimiento con muchos usuarios a la vez, restauración de backup, despliegue, Safari y Firefox, y Supabase alojado (sólo el local).

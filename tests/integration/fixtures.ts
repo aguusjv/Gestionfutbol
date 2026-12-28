@@ -6,7 +6,7 @@ import type { Context } from "@/lib/db";
 let owner: postgres.Sql | undefined;
 export const admin = () => (owner ??= postgres(process.env.ADMIN_DATABASE_URL!, { max: 4, onnotice: () => {} }));
 
-export type RoleKey = "admin" | "secretary" | "treasurer" | "board" | "coordinator" | "coach" | "gatekeeper" | "auditor";
+export type RoleKey = "admin" | "secretary" | "treasurer" | "board" | "committee" | "coordinator" | "coach" | "gatekeeper" | "auditor";
 
 export async function createUser(name = "Usuario Prueba") {
   const id = randomUUID();

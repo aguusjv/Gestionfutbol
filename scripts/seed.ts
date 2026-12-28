@@ -39,6 +39,7 @@ const users = [
   { key: "h.secretaria", email: "secretaria@horizonte.test", name: "Néstor Villalba" },
   { key: "h.tesoreria", email: "tesoreria@horizonte.test", name: "Alicia Ferreyra" },
   { key: "h.directiva", email: "directiva@horizonte.test", name: "Rubén Sosa" },
+  { key: "h.subcomision", email: "subcomision@horizonte.test", name: "Paula Quiroga" },
   { key: "h.entrenador", email: "entrenador@horizonte.test", name: "Darío Luna" },
   { key: "h.porteria", email: "porteria@horizonte.test", name: "Miriam Paz" },
   { key: "h.acosta", email: "acosta@familias.test", name: "Carolina Acosta" },
@@ -74,6 +75,7 @@ await sql.begin(async (tx) => {
     ["horizonte", "h.secretaria", "secretary", null],
     ["horizonte", "h.tesoreria", "treasurer", null],
     ["horizonte", "h.directiva", "board", null],
+    ["horizonte", "h.subcomision", "committee", "Vóley"],
     ["horizonte", "h.entrenador", "coach", "Fútbol"],
     ["horizonte", "h.porteria", "gatekeeper", null],
     ["parque", "p.admin", "admin", null],
@@ -163,6 +165,13 @@ await sql.begin(async (tx) => {
   await entry("expense", "Banco", 60000, lastMonth("16"), "Arbitraje de tres fechas", "Ligas y árbitros", id("horizonte.Vóley"));
   await entry("income", "Caja", 85000, lastMonth("20"), "Cena del club", "Eventos");
   await entry("unidentified", "Banco", 28800, lastMonth("24"), "Transferencia recibida sin nombre");
+  // Presupuestos: el de vóley es el del caso B del brief, sin gastos todavía.
+  const year = [`${START.slice(0, 4)}-01-01`, `${Number(START.slice(0, 4)) + 1}-12-31`] as const;
+  for (const [name, sport, amount] of [["Viajes y torneos de vóley", "horizonte.Vóley", 400000], ["Material de fútbol", "horizonte.Fútbol", 250000], ["Mantenimiento de la sede", null, 600000]] as const) {
+    await tx`insert into app.budgets (tenant_id, name, sport_id, starts_on, ends_on, authorized_minor, created_by)
+      values (${id("horizonte")}, ${name}, ${sport ? id(sport) : null}, ${year[0]}, ${year[1]}, ${amount * 100}, ${id("h.directiva")})`;
+  }
+  await tx`insert into app.expense_settings (tenant_id, second_approval_minor) values (${id("horizonte")}, ${500000 * 100})`;
   await tx`update app.billing_settings set sibling_bp = 1000 where tenant_id = ${id("horizonte")}`;
 });
 await sql.end();
