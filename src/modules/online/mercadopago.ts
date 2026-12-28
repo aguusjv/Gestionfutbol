@@ -62,6 +62,7 @@ export function mercadoPago() {
   const { PAYMENTS_ADAPTER, PAYMENTS_URL, PAYMENTS_CLIENT_ID, PAYMENTS_CLIENT_SECRET, PAYMENTS_WEBHOOK_SECRET, PAYMENTS_TOKEN_KEY, APP_URL } = env();
   if (PAYMENTS_ADAPTER === "none" || !PAYMENTS_URL || !PAYMENTS_CLIENT_ID || !PAYMENTS_CLIENT_SECRET || !PAYMENTS_WEBHOOK_SECRET || !PAYMENTS_TOKEN_KEY) return null;
   if (!["127.0.0.1", "localhost"].includes(new URL(PAYMENTS_URL).hostname)) throw new Error("El simulador de pagos tiene que ser local.");
+  const browserUrl = env().PAYMENTS_PUBLIC_URL ?? PAYMENTS_URL;
   const redirectUri = `${APP_URL}/api/online/callback`;
 
   async function call(path: string, init: { method?: string; token?: string; body?: unknown; key?: string } = {}) {
@@ -83,7 +84,7 @@ export function mercadoPago() {
     tokenKey: PAYMENTS_TOKEN_KEY,
     webhookSecret: PAYMENTS_WEBHOOK_SECRET,
     authorizeUrl(state: string, challenge: string) {
-      const url = new URL("/authorization", PAYMENTS_URL);
+      const url = new URL("/authorization", browserUrl);
       url.search = new URLSearchParams({ client_id: PAYMENTS_CLIENT_ID, response_type: "code", platform_id: "mp", state, redirect_uri: redirectUri, code_challenge: challenge, code_challenge_method: "S256" }).toString();
       return url.toString();
     },
@@ -102,7 +103,7 @@ export function mercadoPago() {
         },
       }));
       // La familia sale hacia esta dirección: tiene que ser del proveedor.
-      if (new URL(result.checkout_url).origin !== new URL(PAYMENTS_URL).origin) throw new Error("El proveedor devolvió una dirección de pago ajena.");
+      if (new URL(result.checkout_url).origin !== new URL(browserUrl).origin) throw new Error("El proveedor devolvió una dirección de pago ajena.");
       return { id: result.id, checkoutUrl: result.checkout_url };
     },
 

@@ -10,7 +10,7 @@ type Order = {
   id: string; seller: string; reference: string; amount: bigint; currency: string; title: string; back: string; status: State; detail: string;
   paid: bigint; refunded: bigint; payment: string | null; approvedAt: string | null; updated: string; key: string; fee: bigint; withheld: bigint;
 };
-export type SimulatorOptions = { port?: number; webhookUrl: string; clientId: string; clientSecret: string; webhookSecret: string };
+export type SimulatorOptions = { port?: number; publicUrl?: string; webhookUrl: string; clientId: string; clientSecret: string; webhookSecret: string };
 export type Action = "approve" | "reject" | "pend" | "expire" | "refund" | "refund_half" | "chargeback" | "win";
 
 const decimal = (minor: bigint) => `${minor / 100n}.${String(minor % 100n).padStart(2, "0")}`;
@@ -187,7 +187,7 @@ export async function startSimulator(options: SimulatorOptions) {
 
   await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(options.port ?? 0, "127.0.0.1", resolve); });
   const port = (server.address() as { port: number }).port;
-  const base = `http://localhost:${port}`;
+  const base = options.publicUrl ?? `http://localhost:${port}`;
   return { url: base, orders, settings, act, notify, tokenFor, codes, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 export type Simulator = Awaited<ReturnType<typeof startSimulator>>;

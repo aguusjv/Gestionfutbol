@@ -9,6 +9,7 @@ SaaS multiclub para clubes deportivos argentinos. Alcance y prioridades: `docs/B
 - `pnpm jobs`: envía correos pendientes, vence reservas y prepara recordatorios (`--watch` lo repite). Necesita la aplicación en marcha.
 - `pnpm code`: código de segundo factor de las cuentas locales. `pnpm backup` y `pnpm backup:check`: copia cifrada y ensayo de restauración.
 - `pnpm sim:pagos`: simulador local de Mercado Pago. Su panel (http://localhost:4010) acredita, devuelve, repite o corta avisos.
+- `pnpm demo`: todo junto con datos ficticios y página de inicio en http://localhost:8080. Es lo que arranca GitHub Codespaces (`.devcontainer/`).
 - `pnpm lint && pnpm typecheck && pnpm test`: controles rápidos.
 - `pnpm test:integration`: servicios contra Postgres real. `pnpm build && pnpm test:e2e`: navegador (`PW_CHANNEL=chrome` usa el Chrome instalado).
 

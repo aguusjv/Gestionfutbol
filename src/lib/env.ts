@@ -5,6 +5,8 @@ const schema = z.object({
   APP_URL: z.url(),
   DATABASE_URL: z.string().startsWith("postgres"),
   SUPABASE_URL: z.url(),
+  /** Dirección de los archivos para el navegador, si no es la misma que usa el servidor. */
+  SUPABASE_PUBLIC_URL: z.url().optional(),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(10),
   SUPABASE_SECRET_KEY: z.string().min(10),
   /** Sin adaptador, los correos quedan en la cola y no sale nada. */
@@ -15,6 +17,8 @@ const schema = z.object({
   /** Pago en línea. "simulated" habla con un simulador local de Mercado Pago; todavía no hay un modo real. */
   PAYMENTS_ADAPTER: z.enum(["none", "simulated"]).default("none"),
   PAYMENTS_URL: z.url().optional(),
+  /** Dirección del simulador para el navegador, si no es la misma que usa el servidor. */
+  PAYMENTS_PUBLIC_URL: z.url().optional(),
   PAYMENTS_CLIENT_ID: z.string().min(1).optional(),
   PAYMENTS_CLIENT_SECRET: z.string().min(16).optional(),
   PAYMENTS_WEBHOOK_SECRET: z.string().min(16).optional(),

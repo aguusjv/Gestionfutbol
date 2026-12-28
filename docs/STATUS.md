@@ -53,6 +53,9 @@ Al 28/12/2026. Entrega actual: **E9, parte local, terminada**: planes, alta guia
 | Módulos y límites por plan | Funcional | Cortan pantallas, servicios y base sin borrar datos. Sin precios ni cobro del abono. "Esencial (ejemplo)" existe sólo en los datos de prueba |
 | Puesta en marcha guiada | Funcional | Siete pasos que se retoman. No configura espacios, presupuestos ni pago en línea |
 
+## Demo gratuita
+Parcial. Arranca, se apaga y vuelve a prender con sus datos dentro de la misma imagen que usa Codespaces, y se probó ingreso, cuotas, pago simulado y descarga de archivos entrando por una dirección reenviada. No se abrió todavía en GitHub Codespaces.
+
 ## Pruebas ejecutadas
 | Suite | Resultado |
 |---|---|

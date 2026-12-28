@@ -24,5 +24,8 @@ export async function removeFile(bucket: Bucket, path: string) {
 export async function signFile(bucket: Bucket, path: string, fileName: string, seconds = 60) {
   const { data, error } = await open(bucket).createSignedUrl(path, seconds, { download: fileName });
   if (error) throw error;
-  return data.signedUrl;
+  const { SUPABASE_PUBLIC_URL } = env();
+  if (!SUPABASE_PUBLIC_URL) return data.signedUrl;
+  const { pathname, search } = new URL(data.signedUrl);
+  return new URL(pathname + search, SUPABASE_PUBLIC_URL).toString();
 }

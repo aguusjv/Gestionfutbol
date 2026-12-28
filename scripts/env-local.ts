@@ -18,6 +18,14 @@ if (!["127.0.0.1", "localhost"].includes(new URL(adminUrl).hostname)) {
 const previous = existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "";
 const password = /app_server:([0-9a-f]{48})@/.exec(previous)?.[1] ?? randomBytes(24).toString("hex");
 
+/** En un entorno con puertos reenviados, el navegador entra por otra dirección que el servidor. */
+const publicUrl = (port: number) => process.env.DEMO_URL?.replace("{port}", String(port));
+const demo = process.env.DEMO_URL ? `APP_INTERNAL_URL=http://localhost:3000
+SUPABASE_PUBLIC_URL=${publicUrl(54321)}
+PAYMENTS_PUBLIC_URL=${publicUrl(4010)}
+DEMO_ORIGINS=localhost:3000,${new URL(publicUrl(3000)!).host}
+` : "";
+
 const kept = (name: string, bytes: number) => new RegExp(`${name}=([0-9a-f]{${bytes * 2}})`).exec(previous)?.[1] ?? randomBytes(bytes).toString("hex");
 
 const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
@@ -31,7 +39,7 @@ appUrl.password = password;
 
 writeFileSync(
   ".env.local",
-  `APP_URL=http://localhost:3000
+  `APP_URL=${publicUrl(3000) ?? "http://localhost:3000"}
 DATABASE_URL=${appUrl}
 SUPABASE_URL=${status.API_URL}
 SUPABASE_PUBLISHABLE_KEY=${status.PUBLISHABLE_KEY}
@@ -48,7 +56,7 @@ PAYMENTS_CLIENT_SECRET=${kept("PAYMENTS_CLIENT_SECRET", 24)}
 PAYMENTS_WEBHOOK_SECRET=${kept("PAYMENTS_WEBHOOK_SECRET", 24)}
 PAYMENTS_TOKEN_KEY=${kept("PAYMENTS_TOKEN_KEY", 32)}
 TRUSTED_PROXY_HOPS=0
-`,
+${demo}`,
   { mode: 0o600 },
 );
 console.log("Listo: .env.local actualizado y rol app_server habilitado.");

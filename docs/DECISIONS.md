@@ -113,3 +113,5 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 107 | Una devolución parcial hecha en Mercado Pago avisa y no reparte sola | No se sabe a qué cuota corresponde | Tesorería la carga y la marca revisada |
 | 108 | Las autorizaciones se guardan cifradas con una clave que no está en la base | Una copia robada no permite cobrar ni devolver | Si se pierde la clave, cada club vuelve a conectar |
 | 109 | La puesta en marcha se deduce de lo cargado y usa los mismos formularios de cada pantalla | Se retoma sin guardar un estado aparte ni duplicar reglas | Un paso queda hecho con un solo elemento cargado |
+| 110 | La demo gratuita corre en GitHub Codespaces, con el mismo Supabase local dentro del entorno | No cuesta, no obliga a pausar otros proyectos y no cambia el código de producción | No queda siempre prendida y sólo la ve el dueño de la cuenta. No es un ambiente publicado |
+| 111 | Las direcciones que usa el navegador se separan de las del servidor (`SUPABASE_PUBLIC_URL`, `PAYMENTS_PUBLIC_URL`) | Con puertos reenviados no coinciden | Dos variables más, vacías fuera de la demo |

@@ -13,6 +13,14 @@ pnpm sim:pagos   # en otra terminal: simulador de Mercado Pago, http://localhost
 pnpm jobs --watch  # en otra terminal: correos al buzón de prueba, http://127.0.0.1:54324
 ```
 
+## Demo gratis en el navegador
+[Abrir la demo en GitHub Codespaces](https://codespaces.new/aguusjv/Gestionfutbol?quickstart=1). La primera vez tarda varios minutos. La página "Inicio de la demo" (puerto 8080) muestra las cuentas, el código de ingreso y un recorrido.
+
+- Los datos son ficticios y quedan guardados mientras exista el codespace. No cargues datos reales.
+- Se apaga sola a los 30 minutos sin uso. Para volver, abrila desde [github.com/codespaces](https://github.com/codespaces).
+- Una cuenta gratuita de GitHub incluye 120 horas de núcleo por mes: unas 60 horas con la máquina de 2 núcleos.
+- En una computadora con Docker, `pnpm demo` hace lo mismo en http://localhost:8080.
+
 ## Cuentas locales
 Todas usan la contraseña `clubes-local-2026` y sólo existen en tu base local. Si la cuenta pide un código, corré `pnpm code`: muestra el que vale en ese momento.
 
