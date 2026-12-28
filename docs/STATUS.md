@@ -28,7 +28,7 @@ Al 28/12/2026. Entrega actual: **E3 terminada en local** (con E2 completa P0). N
 ## Pruebas ejecutadas
 | Suite | Resultado |
 |---|---|
-| Unitarias e integración contra Postgres 17 local | 127 de 127 (ver nota) |
+| Unitarias e integración contra Postgres 17 local | 127 de 127 |
 | Navegador (Chrome, 1280 px y 360 px) | 22 de 22 |
 | Lint, tipos y build | Sin errores |
 
@@ -38,7 +38,7 @@ Al 28/12/2026. Entrega actual: **E3 terminada en local** (con E2 completa P0). N
 - **T04** (familia Acosta, 28.800 con descuento) y **T05** (repetir la generación, también en paralelo): cubiertos en servicio y navegador. 3.000 socios se generan en pocos segundos en local.
 - **T06** (pago parcial y total, caja una sola vez), **T07** (pagos simultáneos, repetidos y sobreimputación), **T08** (portería antes y después de pagar) y **T09** (recibos y cuenta sólo para quien corresponde): cubiertos.
 - **Cámara**: probada en Chrome con un video simulado del código. Falta probarla con teléfonos y luz reales.
-- **Nota sobre la suite**: en la corrida completa, hecha mientras otro navegador usaba el equipo, la importación de 5.000 filas tardó 5,6 s y superó su límite de 5 s. Repetida sola, pasó. Las otras 125 pasaron en esa misma corrida, y la prueba 127 se agregó y corrió después.
+- **Lentitud corregida en el importador (venía de E2)**: en una base recién creada, 5.000 filas tardaban hasta 6 s porque la consulta comparaba todas las filas entre sí. Ahora tardan cerca de 2 s con la suite completa corriendo.
 - **T21** (360 px, teclado, errores): parcial. Revisado con axe sin fallas y sin desborde en las pantallas de `responsive.spec.ts`. Falta prueba manual con lector de pantalla y corte de red.
 - Control de las pruebas: al quitar a propósito el filtro de club, RLS de una tabla, el resguardo del último administrador, el bloqueo del cupo o los controles de sobreimputación y cuota duplicada, las suites fallan.
 

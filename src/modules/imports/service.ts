@@ -143,6 +143,7 @@ export const previewImport = (context: Context, id: string, mapping: Mapping) =>
     if (mapping.memberNumber !== undefined || mapping.membershipType !== undefined) await assertCan(tx, "members.manage");
 
     const rows = await evaluate(tx, id, mapping);
+    await joinByHash(tx);
     await tx`update app.import_rows r set outcome = v->>'outcome', data = nullif(v->'data', 'null'::jsonb),
         messages = array(select jsonb_array_elements_text(v->'messages')), person_id = (v->>'personId')::uuid
       from (select e as v, (e->>'row')::int as n from jsonb_array_elements(${tx.json(rows)}::jsonb) e order by 2) x
@@ -151,6 +152,12 @@ export const previewImport = (context: Context, id: string, mapping: Mapping) =>
   });
 
 /** Crea sólo las filas que la vista previa mostró como nuevas y lo siguen siendo. */
+/**
+ * Con estadísticas viejas (base nueva, primera planilla) Postgres supone una sola fila y compara todas contra todas:
+ * 5.000 filas son 25 millones de comparaciones. Vale hasta el final de la transacción.
+ */
+const joinByHash = (tx: Tx) => tx`set local enable_nestloop = off`;
+
 export const commitImport = (context: Context, id: string) =>
   withContext(context, async (tx) => {
     // Dos importaciones del mismo club van una después de la otra.
@@ -186,6 +193,7 @@ export const commitImport = (context: Context, id: string) =>
     const ids = new Map(create.map((r) => [r.row, r.id]));
     const outcome = rows.map((r) => ({ row: r.row, outcome: r.outcome, personId: ids.get(r.row) ?? r.personId, messages: r.messages }));
     // Se conserva qué pasó con cada fila, no los datos personales de la planilla.
+    await joinByHash(tx);
     await tx`update app.import_rows r set outcome = v->>'outcome', person_id = (v->>'personId')::uuid, data = null, cells = null,
         messages = array(select jsonb_array_elements_text(v->'messages'))
       from (select e as v, (e->>'row')::int as n from jsonb_array_elements(${tx.json(outcome)}::jsonb) e order by 2) x where r.batch_id = ${id} and r.row_number = x.n`;

@@ -46,3 +46,4 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 40 | El carnet lleva un código al azar, sin datos, que se puede anular | Perderlo no expone a nadie | Una captura de pantalla sirve hasta anularlo; portería ve nombre y año de nacimiento |
 | 41 | Portería ve el motivo, nunca importes, y se vuelve a evaluar al registrar | Privacidad y estado al momento | Requiere conexión |
 | 42 | Un club nuevo empieza frenando con cualquier deuda vencida | Es el supuesto de la demo | Se cambia en Reglas de ingreso |
+| 43 | El importador desactiva los bucles anidados en su transacción | Con estadísticas viejas, Postgres elegía un plan cuadrático | Se revisa si la consulta cambia |
