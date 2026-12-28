@@ -179,6 +179,8 @@ export async function revokeUser(context: Context, userId: string) {
 const requires: Record<string, string> = {
   "users.manage": "users.read", "roles.manage": "users.read", "people.write": "people.read",
   "people.export": "people.read", "guardians.manage": "people.read", "portal.manage": "people.read",
+  "people.import": "people.read", "members.manage": "people.read", "families.manage": "people.read",
+  "enrollments.manage": "enrollments.read", "documents.manage": "documents.read", "documents.files": "documents.read",
 };
 
 export async function setRolePermissions(context: Context, roleId: string, requested: string[]) {

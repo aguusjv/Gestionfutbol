@@ -1,6 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { withContext } from "@/lib/db";
 import { assignRole, inviteStaff, revokeUser } from "@/modules/identity/service";
+import * as documents from "@/modules/documents/service";
+import * as imports from "@/modules/imports/service";
+import * as members from "@/modules/members/service";
+import * as sports from "@/modules/sports/service";
 import * as people from "@/modules/people/service";
 import * as tenants from "@/modules/tenants/service";
 import { personSchema } from "@/modules/people/schema";
@@ -18,6 +22,14 @@ describe("T01 · aislamiento entre clubes", () => {
     [adminA, adminB] = await Promise.all([a.member("admin"), b.member("admin")]);
     personB = await b.person("Reservada", "DelClubB");
     await tenants.addSport(adminB.context, { name: "Hockey" });
+    const category = await b.category();
+    const typeId = await b.typeId("membership_types", "Activo");
+    await members.createMembership(adminB.context, { personId: personB, typeId, startsOn: "2026-01-01", memberNumber: null });
+    await members.createFamily(adminB.context, { name: "Reservada", personId: personB });
+    await sports.enroll(adminB.context, { personId: personB, categoryId: category.id, startsOn: "2026-01-01", exceptionReason: null });
+    const documentTypeId = await b.typeId("document_types", "Documento de identidad");
+    await documents.uploadDocument(adminB.context, { personId: personB, typeId: documentTypeId, issuedOn: null, expiresOn: null }, null);
+    await imports.startImport(adminB.context, "b.csv", new TextEncoder().encode("Apellido;Nombre\nReservada;Fila"));
   });
 
   it("el administrador de A no lee ni modifica una persona de B por ID", async () => {
@@ -42,8 +54,10 @@ describe("T01 · aislamiento entre clubes", () => {
     const contexts = [adminA.context, { userId: adminA.id, tenantId: b.id }, { userId: null, tenantId: b.id }, { userId: null, tenantId: null }];
     for (const context of contexts) {
       for (const { name } of tables) {
+        // Sin permiso sobre la tabla también es correcto: no se ve nada.
         const [row] = await withContext(context, (tx) =>
-          tx<{ n: number }[]>`select count(id_)::int as n from (select tenant_id as id_ from ${tx(`app.${name}`)}) x where id_ = ${b.id}`);
+          tx<{ n: number }[]>`select count(id_)::int as n from (select tenant_id as id_ from ${tx(`app.${name}`)}) x where id_ = ${b.id}`)
+          .catch((e: { code?: string }) => { if (e.code === "42501") return [{ n: 0 }]; throw e; });
         expect(row!.n, `${name} filtró filas`).toBe(0);
       }
     }
@@ -58,6 +72,9 @@ describe("T01 · aislamiento entre clubes", () => {
     await expect(assignRole(adminA.context, { userId: target.id, roleId: roleA, sportId: sportB!.id, branchId: null })).rejects.toMatchObject({ code: "23503" });
     await expect(inviteStaff(adminA.context, { email: "x@pruebas.test", roleId: roleB, sportId: null, branchId: null })).rejects.toMatchObject({ code: "23503" });
     const personA = await a.person();
+    const categoryA = await a.category();
+    await expect(sports.enroll(adminA.context, { personId: personB, categoryId: categoryA.id, startsOn: "2026-01-01", exceptionReason: null })).rejects.toThrow();
+    await expect(members.createFamily(adminA.context, { name: "Mixta", personId: personB })).rejects.toMatchObject({ code: "23503" });
     await expect(people.addGuardianship(adminA.context, { guardianId: personA, dependentId: personB, relationship: "padre", startsOn: "2026-01-01", endsOn: null, verified: true }))
       .rejects.toMatchObject({ code: "23503" });
   });

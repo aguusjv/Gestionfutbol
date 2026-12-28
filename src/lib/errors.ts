@@ -17,6 +17,19 @@ const messages = {
   operator_cannot_join: "Las cuentas de operación de la plataforma no pueden integrar un club.",
   club_has_admin: "El club ya tiene un administrador activo; las invitaciones las hace esa persona.",
   already_linked: "Esa persona o esa cuenta ya tiene un acceso al portal activo.",
+  invalid_transition: "Ese cambio de estado no es posible. Actualizá la página y revisá.",
+  category_full: "No quedan lugares en la categoría.",
+  category_closed: "La categoría o su temporada están cerradas.",
+  not_eligible: "La fecha de nacimiento no corresponde a esta categoría.",
+  person_inactive: "La persona está dada de baja en el padrón.",
+  person_has_open: "Tiene una membresía o inscripciones abiertas. Cerralas antes de darla de baja.",
+  already_enrolled: "Ya tiene una inscripción abierta en esa categoría.",
+  already_member: "Ya tiene una membresía vigente.",
+  number_taken: "Ese número de socio es o fue de otra persona.",
+  in_other_family: "Ya integra un grupo familiar.",
+  payer_not_member: "Quien paga tiene que integrar el grupo. Elegí primero a otra persona.",
+  file_invalid: "No pudimos leer el archivo.",
+  import_changed: "La importación ya terminó o cambió. Volvé a abrirla.",
   reason_required: "Indicá el motivo.",
   unexpected: "Algo falló de nuestro lado. Probá de nuevo en un momento.",
 } as const;
@@ -48,7 +61,14 @@ export function toDomainError(error: unknown): DomainError | undefined {
     if (pg.constraint_name === "tenants_slug_key") {
       return new DomainError("duplicate_slug", { fields: { slug: messages.duplicate_slug } });
     }
-    return new DomainError("duplicate");
+    const known: Record<string, ErrorCode> = {
+      enrollments_open_key: "already_enrolled", memberships_open_key: "already_member",
+      family_members_current_key: "in_other_family",
+    };
+    return new DomainError(known[pg.constraint_name ?? ""] ?? "duplicate");
+  }
+  if (pg.code === "23P01" && pg.constraint_name === "memberships_number_owner") {
+    return new DomainError("number_taken", { fields: { memberNumber: messages.number_taken } });
   }
   // FK compuesta: el ID enviado es de otro club o no existe.
   if (pg.code === "23503") return new DomainError("not_found");

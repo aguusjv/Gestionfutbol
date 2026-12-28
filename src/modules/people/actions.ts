@@ -53,9 +53,9 @@ export async function setPersonStatus(slug: string, _: ActionState, form: FormDa
 
 export type PersonOption = { id: string; label: string };
 
-/** Resultados para elegir a la otra persona del vínculo. */
+/** Resultados para elegir una persona del padrón. */
 export async function searchPeople(slug: string, q: string): Promise<PersonOption[]> {
-  const { context } = await requireStaff(slug, "guardians.manage");
+  const { context } = await requireStaff(slug, "people.read");
   if (typeof q !== "string" || q.trim().length < 2) return [];
   const { rows } = await service.listPeople(context, { q, status: "active" });
   return rows.slice(0, 8).map((p) => ({

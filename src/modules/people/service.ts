@@ -105,6 +105,10 @@ export const setPersonStatus = (context: Context, id: string, status: "active" |
     await assertCan(tx, "people.write");
     const result = await tx`update app.people set status = ${status} where id = ${id} and status <> ${status}`;
     if (result.count === 0) throw new DomainError("not_found");
+    if (status === "inactive") {
+      const [open] = await tx<{ ok: boolean }[]>`select app.person_has_open(${id}::uuid) as ok`;
+      if (open?.ok) throw new DomainError("person_has_open");
+    }
     await tx`select app.log_event(${status === "active" ? "person.reactivated" : "person.deactivated"}, 'person', ${id}::uuid)`;
   });
 

@@ -12,6 +12,8 @@ const securityHeaders = [
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Legajos de hasta 4 MB más el resto del formulario.
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   headers: async () => [{ source: "/(.*)", headers: securityHeaders }],
 };
 

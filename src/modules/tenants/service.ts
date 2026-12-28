@@ -56,12 +56,61 @@ export async function addSport(context: Context, input: { name: string }) {
   });
 }
 
-/** Se desactivan, no se borran: el historial sigue apuntando a ellas. */
-export async function setCatalogActive(context: Context, kind: "branch" | "sport", id: string, active: boolean) {
+export type Season = { id: string; name: string; starts_on: string; ends_on: string; is_active: boolean };
+
+export const listSeasons = (context: Context) =>
+  withContext(context, (tx) => tx<Season[]>`
+    select id, name, starts_on, ends_on, is_active from app.seasons order by is_active desc, starts_on desc`);
+
+export const listMembershipTypes = (context: Context) =>
+  withContext(context, (tx) => tx<CatalogItem[]>`
+    select id, name, is_active from app.membership_types order by is_active desc, name`);
+
+export type DocumentType = CatalogItem & { requires_expiry: boolean };
+
+export const listDocumentTypes = (context: Context) =>
+  withContext(context, (tx) => tx<DocumentType[]>`
+    select id, name, requires_expiry, is_active from app.document_types order by is_active desc, name`);
+
+export async function addSeason(context: Context, input: { name: string; startsOn: string; endsOn: string }) {
   await withContext(context, async (tx) => {
     await assertCan(tx, "settings.manage");
-    const table = kind === "branch" ? tx`app.branches` : tx`app.sports`;
-    const result = await tx`update ${table} set is_active = ${active} where id = ${id}`;
+    const [row] = await tx<{ id: string }[]>`insert into app.seasons (tenant_id, name, starts_on, ends_on)
+      values (${context.tenantId}, ${input.name}, ${input.startsOn}, ${input.endsOn}) returning id`;
+    await tx`select app.log_event('season.created', 'season', ${row!.id}::uuid)`;
+  });
+}
+
+export async function addMembershipType(context: Context, input: { name: string }) {
+  await withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    const [row] = await tx<{ id: string }[]>`insert into app.membership_types (tenant_id, name)
+      values (${context.tenantId}, ${input.name}) returning id`;
+    await tx`select app.log_event('membership_type.created', 'membership_type', ${row!.id}::uuid)`;
+  });
+}
+
+export async function addDocumentType(context: Context, input: { name: string; requiresExpiry: boolean }) {
+  await withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    const [row] = await tx<{ id: string }[]>`insert into app.document_types (tenant_id, name, requires_expiry)
+      values (${context.tenantId}, ${input.name}, ${input.requiresExpiry}) returning id`;
+    await tx`select app.log_event('document_type.created', 'document_type', ${row!.id}::uuid)`;
+  });
+}
+
+export const catalogKinds = ["branch", "sport", "season", "membership_type", "document_type"] as const;
+export type CatalogKind = (typeof catalogKinds)[number];
+
+/** Se desactivan, no se borran: el historial sigue apuntando a ellas. */
+export async function setCatalogActive(context: Context, kind: CatalogKind, id: string, active: boolean) {
+  await withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    const table = {
+      branch: "app.branches", sport: "app.sports", season: "app.seasons",
+      membership_type: "app.membership_types", document_type: "app.document_types",
+    }[kind];
+    const result = await tx`update ${tx(table)} set is_active = ${active} where id = ${id}`;
     if (result.count === 0) throw new DomainError("not_found");
     await tx`select app.log_event(${`${kind}.${active ? "activated" : "deactivated"}`}, ${kind}, ${id}::uuid)`;
   });
@@ -70,6 +119,7 @@ export async function setCatalogActive(context: Context, kind: "branch" | "sport
 export type Overview = {
   people: number | null; unverified: number | null; portal_users: number | null;
   has_contact: boolean; branches: number; sports: number; staff: number | null;
+  members: number | null; seasons: number; requests: number; documents: number;
 };
 
 export const getOverview = (context: Context) =>
@@ -81,6 +131,13 @@ export const getOverview = (context: Context) =>
           (select count(*)::int from app.guardianships where verified_at is null and revoked_at is null) end as unverified,
         case when app.can('people.read') then
           (select count(*)::int from app.person_user_links where revoked_at is null) end as portal_users,
+        case when app.can('people.read') then
+          (select count(*)::int from app.memberships where status = 'active') end as members,
+        (select count(*)::int from app.seasons where is_active) as seasons,
+        (select count(*)::int from app.enrollments where status = 'requested'
+          and sport_id in (select app.sports_with('enrollments.manage'))) as requests,
+        case when app.can('documents.manage') then
+          (select count(*)::int from app.person_documents where status = 'pending') else 0 end as documents,
         (select contact_email is not null or contact_phone is not null from app.tenants) as has_contact,
         (select count(*)::int from app.branches where is_active) as branches,
         (select count(*)::int from app.sports where is_active) as sports,

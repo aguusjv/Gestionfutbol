@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { optionalEmail, optionalText, text } from "@/lib/fields";
+import { calendarDate, optionalEmail, optionalText, text } from "@/lib/fields";
 
 export const crestPatterns = {
   plain: "Liso", halves: "Mitades", stripes: "Bastones", hoops: "Franjas", sash: "Banda",
@@ -20,3 +20,9 @@ export type ClubSettingsInput = z.output<typeof clubSettingsSchema>;
 
 export const branchSchema = z.object({ name: text(2, 80, "Ingresá el nombre de la sede."), address: optionalText(200) });
 export const sportSchema = z.object({ name: text(2, 60, "Ingresá el nombre de la disciplina.") });
+export const membershipTypeSchema = z.object({ name: text(2, 60, "Ingresá el nombre.") });
+export const documentTypeSchema = z.object({
+  name: text(2, 60, "Ingresá el nombre."), requiresExpiry: z.literal("on").optional().transform(Boolean),
+});
+export const seasonSchema = z.object({ name: text(2, 60, "Ingresá el nombre de la temporada."), startsOn: calendarDate, endsOn: calendarDate })
+  .refine((v) => v.endsOn > v.startsOn, { path: ["endsOn"], message: "Tiene que ser posterior al inicio." });

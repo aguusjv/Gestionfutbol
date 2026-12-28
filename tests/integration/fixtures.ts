@@ -6,7 +6,7 @@ import type { Context } from "@/lib/db";
 let owner: postgres.Sql | undefined;
 export const admin = () => (owner ??= postgres(process.env.ADMIN_DATABASE_URL!, { max: 4, onnotice: () => {} }));
 
-export type RoleKey = "admin" | "secretary" | "treasurer" | "board" | "coach" | "gatekeeper" | "auditor";
+export type RoleKey = "admin" | "secretary" | "treasurer" | "board" | "coordinator" | "coach" | "gatekeeper" | "auditor";
 
 export async function createUser(name = "Usuario Prueba") {
   const id = randomUUID();
@@ -24,6 +24,7 @@ export async function createClub() {
   const slug = `t-${id.slice(0, 18)}`;
   await sql`insert into app.tenants (id, name, slug) values (${id}, ${`Club ${slug}`}, ${slug})`;
   await sql`select app.create_default_roles(${id}::uuid)`;
+  await sql`select app.create_default_catalogs(${id}::uuid)`;
 
   const member = async (role?: RoleKey, scope: { sportId?: string; branchId?: string } = {}) => {
     const user = await createUser();
@@ -45,6 +46,17 @@ export async function createClub() {
   const sport = async (name = "Fútbol") =>
     (await sql<{ id: string }[]>`insert into app.sports (tenant_id, name) values (${id}, ${name}) returning id`)[0]!.id;
 
+  const typeId = async (table: "membership_types" | "document_types", name: string) =>
+    (await sql<{ id: string }[]>`select id from ${sql(`app.${table}`)} where tenant_id = ${id} and name = ${name}`)[0]!.id;
+  const category = async (options: { sportId?: string; capacity?: number; bornFrom?: string; bornTo?: string; acceptsRequests?: boolean } = {}) => {
+    const sportId = options.sportId ?? (await sport(`Deporte ${randomUUID().slice(0, 8)}`));
+    const [season] = await sql<{ id: string }[]>`insert into app.seasons (tenant_id, name, starts_on, ends_on)
+      values (${id}, ${`T ${randomUUID().slice(0, 8)}`}, '2026-01-01', '2026-12-31') returning id`;
+    const [row] = await sql<{ id: string }[]>`insert into app.categories (tenant_id, season_id, sport_id, name, capacity, born_from, born_to, accepts_requests)
+      values (${id}, ${season!.id}, ${sportId}, 'Sub-13', ${options.capacity ?? null}, ${options.bornFrom ?? null}, ${options.bornTo ?? null}, ${options.acceptsRequests ?? false}) returning id`;
+    return { id: row!.id, sportId, seasonId: season!.id };
+  };
+
   /** Tutor con portal y un menor a cargo, con vínculo verificado. */
   const family = async (options: { startsOn?: string; endsOn?: string; verified?: boolean } = {}) => {
     const staff = await member("secretary");
@@ -59,5 +71,5 @@ export async function createClub() {
         ${verified ? sql`now()` : null}, ${verified ? staff.id : null}) returning id`;
     return { staff, tutor, guardianId, dependentId, guardianshipId: row!.id };
   };
-  return { id, slug, member, person, roleId, sport, family };
+  return { id, slug, member, person, roleId, sport, typeId, category, family };
 }

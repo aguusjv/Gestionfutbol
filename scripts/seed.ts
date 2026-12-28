@@ -57,6 +57,9 @@ await sql.begin(async (tx) => {
     await tx`insert into app.tenants (id, name, slug, primary_color, secondary_color, crest_pattern, contact_email)
       values (${id(c.key)}, ${c.name}, ${c.key}, ${c.primary}, ${c.secondary}, ${c.crest}, ${`hola@${c.key}.test`})`;
     await tx`select app.create_default_roles(${id(c.key)}::uuid)`;
+    await tx`select app.create_default_catalogs(${id(c.key)}::uuid)`;
+    await tx`insert into app.seasons (id, tenant_id, name, starts_on, ends_on)
+      values (${id(`${c.key}.2027`)}, ${id(c.key)}, 'Temporada 2027', '2027-01-01', '2027-12-31')`;
     await tx`insert into app.branches (id, tenant_id, name) values (${id(`${c.key}.sede`)}, ${id(c.key)}, ${c.branch})`;
     for (const s of c.sports) await tx`insert into app.sports (id, tenant_id, name) values (${id(`${c.key}.${s}`)}, ${id(c.key)}, ${s})`;
   }
@@ -108,6 +111,28 @@ await sql.begin(async (tx) => {
   await guardian("horizonte", "carolina", "mateo", "h.secretaria");
   await guardian("horizonte", "carolina", "lucia", "h.secretaria");
   await guardian("parque", "marta", "tomas", "p.admin");
+
+  // Socios, familia Acosta y categorías con cupo.
+  const [active] = await tx<{ id: string }[]>`select id from app.membership_types where tenant_id = ${id("horizonte")} and name = 'Activo'`;
+  const members = ["carolina", "mateo", "lucia", "bruno", ...Array.from({ length: 60 }, (_, i) => `h.persona.${i}`).filter((_, i) => i % 9 !== 0)];
+  for (const [i, p] of members.entries()) {
+    await tx`insert into app.memberships (tenant_id, person_id, membership_type_id, member_number, starts_on, created_by)
+      values (${id("horizonte")}, ${id(p)}, ${active!.id}, ${1001 + i}, '2026-03-01', ${id("h.secretaria")})`;
+  }
+  await tx`insert into app.families (id, tenant_id, name, payer_id) values (${id("fam.acosta")}, ${id("horizonte")}, 'Familia Acosta', ${id("carolina")})`;
+  for (const p of ["carolina", "mateo", "lucia"]) {
+    await tx`insert into app.family_members (tenant_id, family_id, person_id, joined_on) values (${id("horizonte")}, ${id("fam.acosta")}, ${id(p)}, '2026-03-01')`;
+  }
+  const category = async (key: string, sport: string, name: string, from: string, to: string, capacity: number, schedule: string) => {
+    await tx`insert into app.categories (id, tenant_id, season_id, sport_id, branch_id, name, born_from, born_to, capacity, schedule, responsible, accepts_requests)
+      values (${id(key)}, ${id("horizonte")}, ${id("horizonte.2027")}, ${id(`horizonte.${sport}`)}, ${id("horizonte.sede")}, ${name}, ${from}, ${to}, ${capacity}, ${schedule}, 'Darío Luna', true)`;
+  };
+  await category("cat.sub13", "Fútbol", "Sub-13", "2014-01-01", "2015-12-31", 25, "Martes y jueves, 18 h");
+  await category("cat.sub15", "Vóley", "Sub-15", "2012-01-01", "2013-12-31", 14, "Lunes y miércoles, 19 h");
+  for (const [p, cat, sport] of [["mateo", "cat.sub13", "Fútbol"], ["lucia", "cat.sub15", "Vóley"]] as const) {
+    await tx`insert into app.enrollments (tenant_id, person_id, category_id, sport_id, status, starts_on, created_by)
+      values (${id("horizonte")}, ${id(p)}, ${id(cat)}, ${id(`horizonte.${sport}`)}, 'active', '2027-01-01', ${id("h.secretaria")})`;
+  }
 });
 await sql.end();
 

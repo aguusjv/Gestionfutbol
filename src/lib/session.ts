@@ -62,6 +62,8 @@ export type ClubSession = {
   context: Context & { userId: string; tenantId: string };
   permissions: ReadonlySet<string>;
   can: (permission: string) => boolean;
+  /** Permisos que tiene en al menos una disciplina. El alcance exacto lo resuelve la base. */
+  canSomewhere: (permission: string) => boolean;
 };
 
 /**
@@ -74,9 +76,11 @@ export const requireClub = cache(async (slug: string): Promise<ClubSession> => {
   if (!club) notFound();
   const { correlationId } = await requestInfo();
   const context = { userId, tenantId: club.id, correlationId };
-  const rows = await withContext(context, (tx) => tx<{ key: string }[]>`select app.my_permissions() as key`);
-  const permissions = new Set(rows.map((row) => row.key));
-  return { club, context, permissions, can: (permission) => permissions.has(permission) };
+  const rows = await withContext(context, (tx) => tx<{ key: string; scoped: boolean }[]>`
+    select app.my_permissions() as key, false as scoped union all select app.my_scoped_permissions(), true`);
+  const permissions = new Set(rows.filter((row) => !row.scoped).map((row) => row.key));
+  const somewhere = new Set(rows.map((row) => row.key));
+  return { club, context, permissions, can: (p) => permissions.has(p), canSomewhere: (p) => somewhere.has(p) };
 });
 
 export async function requireStaff(slug: string, permission?: string) {
