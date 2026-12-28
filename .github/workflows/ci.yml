@@ -46,3 +46,17 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+
+  # La imagen de la demo se arma y contesta con la memoria del plan gratis.
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f demo/Dockerfile -t demo .
+      - run: docker run -d --name demo --memory 512m --memory-swap 512m -p 8080:10000 -e APP_URL=http://localhost:8080 demo
+      - run: timeout 90 sh -c 'until curl -fs localhost:8080/api/health; do sleep 1; done' || { docker logs demo; exit 1; }
+      - name: Entrar con segundo factor
+        run: |
+          curl -fsS -c cookies -o /dev/null -X POST localhost:8080/demo/entrar/1
+          curl -fsS -b cookies localhost:8080/app/horizonte/dashboard | grep -q "Personas activas"

@@ -1,0 +1,12 @@
+.git
+.next
+node_modules
+.env*
+backups
+coverage
+test-results
+playwright-report
+supabase/.temp
+supabase/.branches
+*.dump
+*.pem

@@ -54,7 +54,7 @@ Al 28/12/2026. Entrega actual: **E9, parte local, terminada**: planes, alta guia
 | Puesta en marcha guiada | Funcional | Siete pasos que se retoman. No configura espacios, presupuestos ni pago en línea |
 
 ## Demo gratuita
-Parcial. Arranca, se apaga y vuelve a prender con sus datos dentro de la misma imagen que usa Codespaces, y se probó ingreso, cuotas, pago simulado y descarga de archivos entrando por una dirección reenviada. No se abrió todavía en GitHub Codespaces.
+Parcial. Funciona como imagen local limitada a 512 MB y 0,1 de procesador, igual que el plan gratis de Render: arranca en unos 16 segundos y usa cerca de 230 MB. Se probó con un navegador el ingreso de los nueve roles, generar cuotas, conectar y pagar con el simulador, bajar el recibo, subir y descargar un documento, y recuperar la contraseña. Todavía no está publicada: falta la cuenta de Render.
 
 ## Pruebas ejecutadas
 | Suite | Resultado |

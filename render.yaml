@@ -1,0 +1,11 @@
+# Demo gratuita con datos ficticios. El producto real no se publica así (ver docs/DECISIONS.md, 110).
+services:
+  - type: web
+    name: gestion-clubes-demo
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./demo/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"

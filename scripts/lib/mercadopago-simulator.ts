@@ -100,7 +100,7 @@ export async function startSimulator(options: SimulatorOptions) {
       const q = url.searchParams;
       if (q.get("client_id") !== options.clientId || q.get("code_challenge_method") !== "S256") return json(400, { message: "invalid client" });
       const hidden = ["state", "redirect_uri", "code_challenge"].map((k) => `<input type="hidden" name="${k}" value="${escape(q.get(k) ?? "")}">`).join("");
-      return page("Autorizar el cobro", `<p>La plataforma pide permiso para cobrar en nombre de una cuenta.</p><form method="post" action="/authorization">${hidden}
+      return page("Autorizar el cobro", `<p>La plataforma pide permiso para cobrar en nombre de una cuenta.</p><form method="post" action="${root}/authorization">${hidden}
         <label>Número de cuenta de prueba<input name="seller" value="${1000 + Math.floor(Math.random() * 9000)}" inputmode="numeric" pattern="[0-9]+" required></label>
         <button name="answer" value="yes">Autorizar</button><button name="answer" value="no" class="plain">Cancelar</button></form>`);
     }
@@ -162,7 +162,7 @@ export async function startSimulator(options: SimulatorOptions) {
       if (!o) return page("Pago no encontrado", "<p>El simulador se reinició y perdió esta orden. Volvé al portal y empezá otro pago.</p>");
       if (!["created", "action_required", "failed"].includes(o.status)) return page("Este pago ya terminó", `<p><a href="${escape(o.back)}">Volver al club</a></p>`);
       const button = (action: string, label: string, plain = true) => `<button name="action" value="${action}"${plain ? ' class="plain"' : ""}>${label}</button>`;
-      return page("Pagar", `<p>${escape(o.title)}</p><p class="total">${pesos(o.amount)}</p><form method="post" action="/checkout/${o.id}">${button("approve", "Pagar", false)}${button("reject", "Pagar con una tarjeta rechazada")}
+      return page("Pagar", `<p>${escape(o.title)}</p><p class="total">${pesos(o.amount)}</p><form method="post" action="${root}/checkout/${o.id}">${button("approve", "Pagar", false)}${button("reject", "Pagar con una tarjeta rechazada")}
         ${button("pend", "Pagar en efectivo, queda en proceso")}${button("leave", "Volver sin pagar")}</form>`);
     }
     if (route === "POST /checkout" || route === "POST /panel") {
@@ -171,16 +171,16 @@ export async function startSimulator(options: SimulatorOptions) {
       const action = new URLSearchParams(raw).get("action")!;
       if (action === "repeat") await notify(o).catch(() => {});
       else if (action !== "leave") await act(o.id, action as Action);
-      return go(first === "panel" ? "/" : o.back);
+      return go(first === "panel" ? `${root}/` : o.back);
     }
-    if (route === "POST /settings") { settings.notify = new URLSearchParams(raw).get("notify") === "yes"; return go("/"); }
+    if (route === "POST /settings") { settings.notify = new URLSearchParams(raw).get("notify") === "yes"; return go(`${root}/`); }
     if (route === "GET /") {
       const rows = [...orders.values()].reverse().map((o) => {
         const actions: [string, string][] = o.status === "processed" ? [["refund", "Devolver todo"], ["refund_half", "Devolver la mitad"], ["chargeback", "Contracargo"], ["repeat", "Repetir aviso"]]
           : o.status === "charged_back" ? [["win", "Resolver a favor del club"], ["repeat", "Repetir aviso"]] : ["created", "action_required", "failed"].includes(o.status) ? [["approve", "Acreditar"], ["expire", "Vencer"]] : [["repeat", "Repetir aviso"]];
-        return `<li><strong>${pesos(o.amount)}</strong> ${escape(o.title)}<br><small>Cuenta ${o.seller}, ${o.status}, ${o.detail}</small><form method="post" action="/panel/${o.id}">${actions.map(([v, l]) => `<button name="action" value="${v}" class="plain">${l}</button>`).join("")}</form></li>`;
+        return `<li><strong>${pesos(o.amount)}</strong> ${escape(o.title)}<br><small>Cuenta ${o.seller}, ${o.status}, ${o.detail}</small><form method="post" action="${root}/panel/${o.id}">${actions.map(([v, l]) => `<button name="action" value="${v}" class="plain">${l}</button>`).join("")}</form></li>`;
       }).join("");
-      return page("Panel del simulador", `<form method="post" action="/settings"><p>Las notificaciones a la aplicación están <strong>${settings.notify ? "activas" : "cortadas"}</strong>.</p><button name="notify" value="${settings.notify ? "no" : "yes"}" class="plain">${settings.notify ? "Cortar las notificaciones" : "Volver a enviarlas"}</button></form><ul>${rows || "<li>Todavía no hay órdenes.</li>"}</ul>`);
+      return page("Panel del simulador", `<form method="post" action="${root}/settings"><p>Las notificaciones a la aplicación están <strong>${settings.notify ? "activas" : "cortadas"}</strong>.</p><button name="notify" value="${settings.notify ? "no" : "yes"}" class="plain">${settings.notify ? "Cortar las notificaciones" : "Volver a enviarlas"}</button></form><ul>${rows || "<li>Todavía no hay órdenes.</li>"}</ul>`);
     }
     return json(404, { message: "not_found" });
   }
@@ -188,6 +188,8 @@ export async function startSimulator(options: SimulatorOptions) {
   await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(options.port ?? 0, "127.0.0.1", resolve); });
   const port = (server.address() as { port: number }).port;
   const base = options.publicUrl ?? `http://localhost:${port}`;
+  // Detrás de la demo publicada cuelga de una ruta.
+  const root = new URL(base).pathname.replace(/\/$/, "");
   return { url: base, orders, settings, act, notify, tokenFor, codes, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 export type Simulator = Awaited<ReturnType<typeof startSimulator>>;

@@ -9,14 +9,13 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
 
-// Detrás de un reenvío de puertos el origen del navegador no coincide con el del servidor. Sólo lo define la demo.
-const allowedOrigins = process.env.DEMO_ORIGINS?.split(",");
-
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Sólo para la imagen de la demo (demo/Dockerfile).
+  output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   // Legajos de hasta 4 MB más el resto del formulario.
-  experimental: { serverActions: { bodySizeLimit: "5mb", allowedOrigins } },
+  experimental: { serverActions: { bodySizeLimit: "5mb" } },
   headers: async () => [{ source: "/(.*)", headers: securityHeaders }],
 };
 

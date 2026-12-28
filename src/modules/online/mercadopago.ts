@@ -84,7 +84,7 @@ export function mercadoPago() {
     tokenKey: PAYMENTS_TOKEN_KEY,
     webhookSecret: PAYMENTS_WEBHOOK_SECRET,
     authorizeUrl(state: string, challenge: string) {
-      const url = new URL("/authorization", browserUrl);
+      const url = new URL(`${browserUrl.replace(/\/$/, "")}/authorization`);
       url.search = new URLSearchParams({ client_id: PAYMENTS_CLIENT_ID, response_type: "code", platform_id: "mp", state, redirect_uri: redirectUri, code_challenge: challenge, code_challenge_method: "S256" }).toString();
       return url.toString();
     },
