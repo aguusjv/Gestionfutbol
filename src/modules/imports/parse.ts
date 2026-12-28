@@ -37,6 +37,8 @@ function decode(bytes: Uint8Array) {
 const cellText = (value: unknown) => {
   if (value === null || value === undefined) return "";
   if (value instanceof Date) return value.toISOString().slice(0, 10);
+  // Una planilla guarda los importes como números binarios: 0,1 + 0,2 no debe llegar como 0,30000000000000004.
+  if (typeof value === "number" && !Number.isInteger(value)) return value.toFixed(2);
   return String(value).trim().slice(0, 300);
 };
 
@@ -55,10 +57,15 @@ async function readGrid(bytes: Uint8Array): Promise<unknown[][]> {
   return result.data;
 }
 
+/** Todas las filas con algún dato, como texto. */
+export async function readRows(bytes: Uint8Array) {
+  if (bytes.byteLength > MAX_BYTES) throw fail("El archivo supera los 2 MB.");
+  return (await readGrid(bytes)).map((row) => row.map(cellText)).filter((row) => row.some(Boolean));
+}
+
 /** Primera fila con títulos; el resto, datos como texto. */
 export async function parseSheet(bytes: Uint8Array) {
-  if (bytes.byteLength > MAX_BYTES) throw fail("El archivo supera los 2 MB.");
-  const grid = (await readGrid(bytes)).map((row) => row.map(cellText)).filter((row) => row.some(Boolean));
+  const grid = await readRows(bytes);
   const [headers, ...rows] = grid;
   if (!headers || rows.length === 0) throw fail("La planilla necesita una fila de títulos y al menos una de datos.");
   if (headers.length > MAX_COLUMNS) throw fail(`Usá hasta ${MAX_COLUMNS} columnas.`);

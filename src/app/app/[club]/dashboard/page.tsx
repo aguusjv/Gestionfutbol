@@ -25,6 +25,7 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
     { count: data.requests, one: "pedido de inscripción para responder", many: "pedidos de inscripción para responder", href: `${base}/sports` },
     { count: data.documents, one: "documento para revisar", many: "documentos para revisar", href: `${base}/documents` },
     { count: data.notices, one: "transferencia para confirmar", many: "transferencias para confirmar", href: `${base}/billing` },
+    { count: data.unidentified, one: "cobro sin identificar", many: "cobros sin identificar", href: `${base}/treasury/unidentified` },
   ].filter((t) => t.count > 0);
   const pending = steps.filter((s) => !s.done).length;
 

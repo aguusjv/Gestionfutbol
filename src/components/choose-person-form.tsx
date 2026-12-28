@@ -15,7 +15,7 @@ export function ChoosePersonForm({ action, search, exclude, submitLabel, childre
   const [round, setRound] = useState(0);
   const submit = async (state: ActionState, form: FormData) => {
     const result = await action(state, form);
-    if (result.status === "ok") {
+    if (result.status === "ok" && !result.confirm) {
       setChosen(null);
       setRound((n) => n + 1);
     }

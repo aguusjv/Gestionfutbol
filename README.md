@@ -20,7 +20,7 @@ Todas usan la contraseña `clubes-local-2026` y sólo existen en tu base local.
 | admin@horizonte.test | Administración completa de Club Horizonte |
 | secretaria@horizonte.test | Padrón, socios, familias, inscripciones, importador y legajos |
 | entrenador@horizonte.test | Sólo las categorías de Fútbol, sin fichas ni contactos |
-| tesoreria@horizonte.test | Tarifas, generación de cuotas, cobros, cajas y transferencias |
+| tesoreria@horizonte.test | Cuotas, cobros, cajas, gastos, conciliación, cierres e informes |
 | porteria@horizonte.test | Consulta y registro de ingresos |
 | directiva@horizonte.test | Alcance de ese rol |
 | acosta@familias.test | Portal de Carolina Acosta (Mateo y Lucía): deuda, recibos y carnet |

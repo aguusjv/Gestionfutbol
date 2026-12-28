@@ -148,6 +148,21 @@ await sql.begin(async (tx) => {
   await fee("Cuota social", { type: active!.id }, 12000, true);
   await fee("Fútbol", { sport: id("horizonte.Fútbol") }, 9000);
   await fee("Vóley", { sport: id("horizonte.Vóley") }, 11000);
+  // Tesorería: saldo inicial de 350.000, como el caso B del brief, y algunos gastos del mes pasado.
+  const [treasurer] = await tx<{ id: string }[]>`select id from app.users where email = 'tesoreria@horizonte.test'`;
+  await tx`select set_config('app.user_id', ${treasurer!.id}, true), set_config('app.tenant_id', ${id("horizonte")}, true)`;
+  const entry = async (kind: string, account: string, amount: number, on: string, description: string, category: string | null = null, sport: string | null = null) => tx`
+    insert into app.cash_entries (tenant_id, kind, cash_account_id, category_id, sport_id, amount_minor, occurred_on, description, idempotency_key, created_by)
+    select ${id("horizonte")}, ${kind}, a.id, (select id from app.financial_categories where tenant_id = a.tenant_id and name = ${category}), ${sport}, ${amount * 100},
+      ${on}, ${description}, gen_random_uuid(), ${treasurer!.id} from app.cash_accounts a where a.tenant_id = ${id("horizonte")} and a.name = ${account}`;
+  const lastMonth = (day: string) => `${monthStart(-1).slice(0, 8)}${day}`;
+  await entry("opening", "Caja", 350000, START, "Saldo inicial");
+  await entry("opening", "Banco", 820000, START, "Saldo inicial");
+  await entry("expense", "Banco", 96500, lastMonth("05"), "Factura de luz", "Servicios");
+  await entry("expense", "Caja", 42000, lastMonth("09"), "Doce pelotas", "Material deportivo", id("horizonte.Fútbol"));
+  await entry("expense", "Banco", 60000, lastMonth("16"), "Arbitraje de tres fechas", "Ligas y árbitros", id("horizonte.Vóley"));
+  await entry("income", "Caja", 85000, lastMonth("20"), "Cena del club", "Eventos");
+  await entry("unidentified", "Banco", 28800, lastMonth("24"), "Transferencia recibida sin nombre");
   await tx`update app.billing_settings set sibling_bp = 1000 where tenant_id = ${id("horizonte")}`;
 });
 await sql.end();

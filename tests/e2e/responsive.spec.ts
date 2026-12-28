@@ -19,7 +19,7 @@ test("administración", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page, "admin@horizonte.test");
   for (const path of ["dashboard", "members", "members/new", "members/import", "families", "families/new", "sports", "sports/new", "documents",
-    "settings", "settings/catalog", "settings/records", "settings/access", "billing", "billing/run", "billing/fees", "billing/payments", "gate", "settings/users", "settings/roles", "audit"]) {
+    "settings", "settings/catalog", "settings/records", "settings/access", "billing", "billing/run", "billing/fees", "billing/payments", "treasury", "treasury/new/expense", "treasury/new/transfer", "treasury/movements", "treasury/unidentified", "treasury/reconcile", "treasury/reports", "gate", "settings/users", "settings/roles", "audit"]) {
     await check(page, `/app/horizonte/${path}`);
   }
   await page.getByRole("button", { name: "Menú" }).click();

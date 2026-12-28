@@ -24,6 +24,8 @@
 | Familia que se acredita un pago | El aviso queda pendiente hasta que tesorería lo confirma | `billing.test.ts`, `cuotas.spec.ts` |
 | Portería que ve deudas o documentos | Funciones que devuelven resultado y motivo, sin importes | `billing.test.ts`, `cuotas.spec.ts` |
 | Carnet copiado o de otro club | Código al azar, anulable y válido sólo en su club | `billing.test.ts`, `cuotas.spec.ts` |
+| Cambiar una caja ya cerrada | Control en la base, con bloqueo contra cierres simultáneos; reapertura con permiso y motivo | `treasury.test.ts`, `tesoreria.spec.ts` |
+| Contar dos veces un cobro | Un solo pago vigente por cobro y un solo renglón del extracto por movimiento | `treasury.test.ts` |
 | Alterar la auditoría | Disparador que rechaza cambios y borrados | `roles.test.ts` |
 
 La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` no se expone por la API de Supabase.

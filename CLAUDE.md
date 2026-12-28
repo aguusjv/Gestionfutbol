@@ -17,6 +17,7 @@ SaaS multiclub para clubes deportivos argentinos. Alcance y prioridades: `docs/B
 - La clave secreta de Supabase sólo se usa en `src/modules/identity/admin.ts` y `src/modules/documents/storage.ts`.
 - Dinero: `bigint` en centavos, dentro de una transacción, corregido por reversión. Nunca `float`, nunca calculado en el cliente.
 - Un pago, una cuota o una imputación no se modifican: se revierten o anulan. El movimiento de caja lo escribe la base.
+- `cash_movements` sólo lo escriben disparadores. Un origen nuevo respeta `check_open_period` y se explica en la vista `app.ledger`.
 - Portería sólo usa las funciones `app.gate_*`; ninguna devuelve importes.
 - Permiso por disciplina: en SQL `app.sports_with(permiso)`, en servicio `assertSport`, en pantalla `canSomewhere`. `can` sólo vale para permisos de todo el club.
 - Dos políticas permisivas sobre la misma operación se suman, también en WITH CHECK: cada una tiene que ser segura sola.

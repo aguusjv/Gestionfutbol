@@ -8,13 +8,14 @@ import { requireStaff } from "@/lib/session";
 import { getBillingOverview, listDebtors } from "@/modules/billing/service";
 import { acceptNotice, rejectNotice } from "@/modules/payments/actions";
 import { listCashAccounts, listPendingNotices } from "@/modules/payments/service";
+import { listUnidentified } from "@/modules/treasury/service";
 
 export const metadata: Metadata = { title: "Cuotas y pagos" };
 
 export default async function BillingPage({ params }: PageProps<"/app/[club]/billing">) {
   const { club, context, can } = await requireStaff((await params).club, "charges.read");
-  const [overview, debtors, notices, cash] = await Promise.all([
-    getBillingOverview(context), listDebtors(context), listPendingNotices(context), listCashAccounts(context)]);
+  const [overview, debtors, notices, cash, loose] = await Promise.all([
+    getBillingOverview(context), listDebtors(context), listPendingNotices(context), listCashAccounts(context), can("payments.manage") ? listUnidentified(context) : []]);
   const accounts = cash.filter((c) => c.is_active).map((c) => ({ value: c.id, label: c.name }));
   const account = (id: string) => `/app/${club.slug}/members/${id}/account`;
   return (
@@ -38,7 +39,8 @@ export default async function BillingPage({ params }: PageProps<"/app/[club]/bil
                       <summary className={buttonClass("ghost", "list-none [&::-webkit-details-marker]:hidden")}>Confirmar</summary>
                       <ActionForm action={acceptNotice.bind(null, club.slug)} className="mt-1 grid max-w-md gap-3">
                         <input type="hidden" name="id" value={n.id} />
-                        <FormSelect label="Entró en" name="cashAccountId" id={`cash-${n.id}`} defaultValue="" placeholder="Elegí" options={accounts} />
+                        <FormSelect label="Entró en" name="into" id={`cash-${n.id}`} defaultValue="" placeholder="Elegí"
+                          options={[...loose.filter((e) => e.amount_minor === n.amount_minor).map((e) => ({ value: `entry:${e.id}`, label: `Ya está sin identificar: ${formatDate(e.occurred_on)}, ${e.account}` })), ...accounts]} />
                         <Submit variant="secondary" className="justify-self-start">Revisar el pago</Submit>
                       </ActionForm>
                     </details>

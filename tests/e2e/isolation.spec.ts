@@ -43,7 +43,7 @@ test("cada rol ve su menú y las rutas ajenas responden 404", async ({ page }) =
   await login(page, "porteria@horizonte.test");
   await expect(page.getByRole("link", { name: "Ir a portería" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Secciones" }).getByRole("link")).toHaveCount(2);
-  for (const path of ["members", "members/new", "settings", "settings/users", "settings/roles", "settings/access", "audit", "billing", "billing/payments"]) {
+  for (const path of ["members", "members/new", "settings", "settings/users", "settings/roles", "settings/access", "audit", "billing", "billing/payments", "treasury", "treasury/movements", "treasury/unidentified", "treasury/reconcile", "treasury/reports"]) {
     expect((await page.goto(`/app/horizonte/${path}`))!.status(), path).toBe(404);
   }
 });

@@ -6,7 +6,7 @@ import { money } from "@/lib/money";
 export const methods = { cash: "Efectivo", transfer: "Transferencia", deposit: "Depósito", other: "Otro medio" } as const;
 export type Method = keyof typeof methods;
 
-const pastDate = calendarDate.refine((d) => d <= today(), "La fecha no puede ser futura.")
+export const pastDate = calendarDate.refine((d) => d <= today(), "La fecha no puede ser futura.")
   .refine((d) => d >= `${Number(today().slice(0, 4)) - 2}-01-01`, "La fecha es demasiado vieja.");
 
 export const paymentSchema = z.object({
@@ -20,6 +20,3 @@ export type PaymentInput = z.output<typeof paymentSchema>;
 export const noticeSchema = z.object({ personId: uuid, amount: money, paidOn: pastDate, reference: optionalText(120) });
 export type NoticeInput = z.output<typeof noticeSchema>;
 export const reasonSchema = z.object({ id: uuid, reason: text(3, 300, "Indicá el motivo.") });
-export const cashAccountSchema = z.object({
-  name: text(2, 60, "Ingresá el nombre."), kind: z.enum(["cash", "bank", "wallet"], { error: "Elegí un tipo." }),
-});

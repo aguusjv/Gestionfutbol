@@ -7,6 +7,8 @@ import * as imports from "@/modules/imports/service";
 import * as gate from "@/modules/gate/service";
 import * as members from "@/modules/members/service";
 import * as payments from "@/modules/payments/service";
+import * as reconcile from "@/modules/treasury/reconcile";
+import * as treasury from "@/modules/treasury/service";
 import * as sports from "@/modules/sports/service";
 import * as people from "@/modules/people/service";
 import * as tenants from "@/modules/tenants/service";
@@ -48,6 +50,14 @@ describe("T01 · aislamiento entre clubes", () => {
     const plan = await payments.registerPayment(adminB.context, payment, null);
     await payments.registerPayment(adminB.context, payment, "plan" in plan ? plan.plan.signature : null);
     await admin()`insert into app.payment_notices (tenant_id, person_id, amount_minor, paid_on, created_by) values (${b.id}, ${personB}, 100, ${today()}, ${adminB.id})`;
+    // Tesorería.
+    const [box, bank] = await treasury.listCashBalances(adminB.context);
+    await treasury.setOpening(adminB.context, { accountId: box!.id, amount: 5000n, occurredOn: "2026-01-01", key: crypto.randomUUID() });
+    await treasury.createTransfer(adminB.context, { fromId: box!.id, toId: bank!.id, amount: 10n, occurredOn: "2026-01-02", reference: null, key: crypto.randomUUID() });
+    const closing = { accountId: box!.id, throughOn: "2026-01-03", counted: 4990n, notes: null };
+    const review = await treasury.closeAccount(adminB.context, closing, null);
+    await treasury.closeAccount(adminB.context, closing, "preview" in review ? review.preview.signature : null);
+    await reconcile.importStatement(adminB.context, bank!.id, "b.csv", new TextEncoder().encode("Fecha;Importe\n02/01/2026;10"));
     await gate.createException(adminB.context, { personId: personB, validUntil: today(), reason: "Prueba" });
     await gate.getCredential(adminB.context, personB);
     await gate.registerAccess(adminB.context, personB, "search", true);

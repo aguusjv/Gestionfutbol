@@ -47,3 +47,12 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 41 | Portería ve el motivo, nunca importes, y se vuelve a evaluar al registrar | Privacidad y estado al momento | Requiere conexión |
 | 42 | Un club nuevo empieza frenando con cualquier deuda vencida | Es el supuesto de la demo | Se cambia en Reglas de ingreso |
 | 43 | El importador desactiva los bucles anidados en su transacción | Con estadísticas viejas, Postgres elegía un plan cuadrático | Se revisa si la consulta cambia |
+| 44 | Los movimientos que no son cuotas nacen de `cash_entries` y las transferencias de `cash_transfers`; ambos escriben el libro por disparador | Un solo libro, `cash_movements`, que nadie edita | Un tipo de movimiento nuevo requiere migración |
+| 45 | Un cobro sin identificar suma en la caja al registrarse y se asigna con un pago vinculado que no mueve la caja | La plata se cuenta una vez, aunque se identifique después de un cierre | Revertir ese pago deja la plata sin identificar, no la saca de la caja |
+| 46 | El cierre congela cada caja hasta una fecha y registra la diferencia como ajuste | El próximo cierre parte de lo contado y la diferencia queda explicada | El ajuste aparece aparte de ingresos y gastos |
+| 47 | Reabrir necesita un permiso propio, que de fábrica sólo tiene administración | Quien cierra no debería poder deshacerlo solo | Se puede dar a otro rol |
+| 48 | Una reversión lleva la fecha del día, no la del original | No cambia informes de períodos cerrados | El mes original sigue mostrando el importe |
+| 49 | Si una caja queda en negativo se avisa, pero no se impide | Los movimientos no siempre se cargan en orden | Depende de que se revise el aviso |
+| 50 | Conciliar en forma automática exige una única posibilidad de cada lado | Un par equivocado es peor que uno pendiente | Los importes repetidos se resuelven a mano |
+| 51 | El extracto se lee por sus títulos, sin pantalla para elegir columnas | Menos pasos para el caso común | Un banco con otros títulos exige renombrarlos; se suman a la lista al conocerlos |
+| 52 | La exportación rechaza filtros que no entiende; la pantalla los ignora | Ignorarlos bajaría más datos que los pedidos | — |

@@ -33,6 +33,12 @@ const messages = {
   over_allocated: "El saldo cambió mientras cargabas el pago. Actualizá la página y revisá.",
   plan_changed: "Los datos cambiaron desde la vista previa. Revisala de nuevo antes de generar.",
   cash_account_closed: "Esa caja está desactivada. Elegí otra.",
+  period_closed: "Esa caja ya está cerrada para esa fecha. Usá una fecha posterior al cierre.",
+  closing_order: "El cierre tiene que ser posterior al último y no puede ser a futuro. Para reabrir, empezá por el último.",
+  difference_needs_note: "Hay diferencia: explicala en las observaciones.",
+  account_has_balance: "Todavía tiene saldo. Transferilo a otra caja antes de desactivarla.",
+  entry_identified: "Ese cobro ya se asignó a un pago. Revertí primero el pago.",
+  line_mismatch: "El movimiento elegido no coincide con el renglón del extracto.",
   payment_repeated: "Ese envío ya se usó para otro pago. Actualizá la página y volvé a cargarlo.",
   credential_invalid: "El código no es válido o fue anulado. Buscá a la persona por nombre o documento.",
   gate_denied: "La persona ya no figura habilitada. Volvé a consultarla.",
@@ -69,7 +75,7 @@ export function toDomainError(error: unknown): DomainError | undefined {
     }
     const known: Record<string, ErrorCode> = {
       enrollments_open_key: "already_enrolled", memberships_open_key: "already_member",
-      family_members_current_key: "in_other_family", charges_recurring_key: "plan_changed",
+      family_members_current_key: "in_other_family", charges_recurring_key: "plan_changed", payments_entry_key: "invalid_transition", bank_lines_movement_key: "invalid_transition",
     };
     return new DomainError(known[pg.constraint_name ?? ""] ?? "duplicate");
   }

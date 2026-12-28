@@ -67,7 +67,25 @@ erDiagram
 - `billing_settings`, `access_policies` y `receipt_counters` tienen una fila por club.
 - El recibo es el pago numerado; no hay tabla aparte.
 
-## Propuesto: P1 (E4 y E5)
+## Construido (E4)
+```mermaid
+erDiagram
+  financial_categories ||--o{ cash_entries : clasifica
+  cash_accounts ||--o{ cash_entries : ""
+  cash_accounts ||--o{ cash_transfers : "sale / entra"
+  cash_accounts ||--o{ cash_closings : cierra
+  cash_entries ||--o{ cash_movements : ""
+  cash_transfers ||--o{ cash_movements : ""
+  cash_closings ||--o{ cash_movements : ajusta
+  cash_entries ||--o| payments : "se identifica con"
+  bank_statements ||--o{ bank_lines : contiene
+  bank_lines |o--o| cash_movements : concilia
+```
+- Cada movimiento tiene un solo origen: pago, registro, transferencia o cierre.
+- `ledger` es la vista que explica cada movimiento. Informes, pantalla y CSV salen de ahí.
+- `check_open_period` rechaza movimientos con fecha cerrada y espera al cierre que esté en curso.
+
+## Propuesto: P1 (E5)
 ```mermaid
 erDiagram
   committees ||--o{ budgets : administra

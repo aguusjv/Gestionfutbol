@@ -10,6 +10,7 @@ import * as members from "@/modules/members/service";
 import * as payments from "@/modules/payments/service";
 import type { PaymentInput } from "@/modules/payments/schema";
 import * as sports from "@/modules/sports/service";
+import * as treasury from "@/modules/treasury/service";
 import { admin, createClub } from "./fixtures";
 
 const code = (promise: Promise<unknown>) => promise.then(() => "ok", (e) => toDomainError(e)?.code ?? String(e));
@@ -46,7 +47,7 @@ async function acosta() {
     const plan = await payments.registerPayment(treasurer, input, null);
     return { input, plan, run: () => payments.registerPayment(treasurer, input, "plan" in plan ? plan.plan.signature : null) };
   };
-  const cashTotal = async () => (await payments.listCashBalances(treasurer)).reduce((sum, c) => sum + c.balance, 0n);
+  const cashTotal = async () => (await treasury.listCashBalances(treasurer)).reduce((sum, c) => sum + c.balance, 0n);
   return { club, secretary, treasurer, tutor, carolina, mateo, lucia, familyId, typeId, social, football, volley, cash: cash!, generate, pay, cashTotal };
 }
 
@@ -271,7 +272,7 @@ describe("T09 · permisos y portal", () => {
       expect(await code(billing.previewRun(context, PERIOD))).toBe("forbidden");
     }
     expect(await code(payments.getAccount(coach.context, s.mateo))).toBe("forbidden");
-    expect(await code(payments.listCashBalances(s.secretary))).toBe("forbidden");
+    expect(await code(treasury.listCashBalances(s.secretary))).toBe("forbidden");
     // Tampoco escribiendo directo en la base.
     expect(await code(withContext(s.secretary, (tx) => tx`insert into app.payments (tenant_id, receipt_number, payer_id, amount_minor, method, cash_account_id, paid_on, idempotency_key, created_by)
       values (${s.club.id}, 0, ${s.carolina}, 100, 'cash', ${s.cash.id}, ${today()}, ${randomUUID()}, ${s.secretary.userId})`))).toBe("forbidden");

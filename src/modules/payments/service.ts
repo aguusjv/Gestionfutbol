@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { type Context, type Tx, withContext } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
+import { formatDate } from "@/lib/format";
 import { checkFile } from "@/modules/documents/files";
 import { extensionOf, type FileMime } from "@/modules/documents/schema";
 import { putFile, removeFile, signFile } from "@/modules/documents/storage";
@@ -87,6 +88,8 @@ export const getPortalAccount = (context: Context) =>
 
 export type PaymentPlan = {
   lines: { label: string; amount: bigint; remaining: bigint }[]; credit: bigint; signature: string;
+  /** Hay plata sin identificar que podría ser este mismo pago. */
+  warning?: string;
 };
 export type PaymentResult = { plan: PaymentPlan } | { paymentId: string; receipt: number };
 
@@ -99,7 +102,8 @@ const insertAllocations = (tx: Tx, context: Context, rows: (Allocation & { payme
   select ${context.tenantId}, (v->>'paymentId')::uuid, (v->>'chargeId')::uuid, (v->>'amount')::bigint, ${context.userId}
   from jsonb_array_elements(${tx.json(rows.map((r) => ({ ...r, amount: String(r.amount) })))}::jsonb) v order by 2, 3`;
 
-async function record(tx: Tx, context: Context, input: PaymentInput, confirmed: string | null): Promise<PaymentResult> {
+/** Con `entryId`, el dinero ya había entrado como cobro sin identificar: imputa y emite recibo sin mover la caja. */
+async function record(tx: Tx, context: Context, input: PaymentInput, confirmed: string | null, entryId: string | null = null): Promise<PaymentResult> {
   await assertCan(tx, "payments.manage");
   await lockPayments(tx, context);
   const [previous] = await tx<{ id: string; receipt_number: number; payer_id: string; amount_minor: bigint }[]>`
@@ -110,7 +114,7 @@ async function record(tx: Tx, context: Context, input: PaymentInput, confirmed: 
   }
   const [cash] = await tx<{ is_active: boolean }[]>`select is_active from app.cash_accounts where id = ${input.cashAccountId}`;
   if (!cash) throw new DomainError("not_found");
-  if (!cash.is_active) throw new DomainError("cash_account_closed", { fields: { cashAccountId: "Esa caja está desactivada." } });
+  if (!cash.is_active && !entryId) throw new DomainError("cash_account_closed", { fields: { cashAccountId: "Esa caja está desactivada." } });
 
   const group = await groupOf(tx, input.payerId);
   const open = await tx<{ id: string; balance: bigint; due_on: string; label: string; first_name: string; period: string | null }[]>`
@@ -122,19 +126,24 @@ async function record(tx: Tx, context: Context, input: PaymentInput, confirmed: 
   if (input.chargeIds.length && chosen.length !== new Set(input.chargeIds).size) throw new DomainError("over_allocated");
   const { allocations, credit } = allocate(input.amount, chosen);
   const signature = createHash("sha256").update(JSON.stringify([
-    String(input.amount), input.payerId, input.cashAccountId, input.method, input.paidOn, allocations.map((a) => [a.chargeId, String(a.amount)]),
+    String(input.amount), input.payerId, input.cashAccountId, input.method, input.paidOn, entryId, allocations.map((a) => [a.chargeId, String(a.amount)]),
   ])).digest("hex").slice(0, 32);
   if (confirmed !== signature) {
     const byId = new Map(open.map((c) => [c.id, c]));
-    return { plan: { credit, signature, lines: allocations.map((a) => {
+    const [similar] = entryId ? [] : await tx<{ occurred_on: string }[]>`
+      select e.occurred_on from app.cash_entries e where e.kind = 'unidentified' and e.reversed_at is null and e.amount_minor = ${input.amount}
+        and e.cash_account_id = ${input.cashAccountId} and not exists (select 1 from app.payments y where y.entry_id = e.id and y.reversed_at is null)
+      order by e.occurred_on desc limit 1`;
+    const warning = similar && `Ojo: en esa caja hay un cobro sin identificar por el mismo importe, del ${formatDate(similar.occurred_on)}. Si es este pago, asignalo desde Tesorería para no contarlo dos veces.`;
+    return { plan: { credit, signature, warning, lines: allocations.map((a) => {
       const c = byId.get(a.chargeId)!;
       return { label: `${c.first_name}: ${c.label}${c.period ? ` (${c.period.slice(5, 7)}/${c.period.slice(0, 4)})` : ""}`, amount: a.amount, remaining: c.balance - a.amount };
     }) } };
   }
   const [payment] = await tx<{ id: string; receipt_number: number }[]>`
-    insert into app.payments (tenant_id, receipt_number, payer_id, amount_minor, method, cash_account_id, paid_on, reference, idempotency_key, created_by)
+    insert into app.payments (tenant_id, receipt_number, payer_id, amount_minor, method, cash_account_id, paid_on, reference, idempotency_key, entry_id, created_by)
     values (${context.tenantId}, 0, ${input.payerId}, ${input.amount}, ${input.method}, ${input.cashAccountId}, ${input.paidOn}, ${input.reference},
-      ${input.key}, ${context.userId}) returning id, receipt_number`;
+      ${input.key}, ${entryId}, ${context.userId}) returning id, receipt_number`;
   await insertAllocations(tx, context, allocations.map((a) => ({ ...a, paymentId: payment!.id })));
   await tx`select app.log_event('payment.created', 'payment', ${payment!.id}::uuid, null,
     ${tx.json({ amount_minor: String(input.amount), receipt: payment!.receipt_number })})`;
@@ -144,6 +153,21 @@ async function record(tx: Tx, context: Context, input: PaymentInput, confirmed: 
 /** Sin la firma de lo que se mostró devuelve el reparto propuesto; con ella, asienta el pago. */
 export const registerPayment = (context: Context, input: PaymentInput, confirmed: string | null) =>
   withContext(context, (tx) => record(tx, context, input, confirmed));
+
+/** Asigna un cobro sin identificar a quien pagó. Importe, caja y fecha son los del cobro: no se vuelve a sumar en la caja. */
+export const identifyEntry = (context: Context, input: { entryId: string; personId: string; key: string }, confirmed: string | null) =>
+  withContext(context, async (tx) => {
+    await assertCan(tx, "payments.manage");
+    return record(tx, context, { ...(await entryPayment(tx, input.entryId)), payerId: input.personId, key: input.key, chargeIds: [] }, confirmed, input.entryId);
+  });
+
+async function entryPayment(tx: Tx, id: string) {
+  const [entry] = await tx<{ amount: bigint; cashAccountId: string; paidOn: string; reference: string | null }[]>`
+    select amount_minor as amount, cash_account_id as "cashAccountId", occurred_on as "paidOn", reference
+    from app.cash_entries where id = ${id} and kind = 'unidentified'`;
+  if (!entry) throw new DomainError("not_found");
+  return { ...entry, method: "transfer" as const };
+}
 
 /** Deja contrapartida en caja y devuelve la deuda. */
 export const reversePayment = (context: Context, id: string, reason: string) =>
@@ -210,16 +234,18 @@ export const listPendingNotices = (context: Context) =>
       from app.payment_notices n join app.people p on p.id = n.person_id where n.status = 'pending' order by n.created_at limit 100`;
   });
 
-export const acceptNotice = (context: Context, id: string, cashAccountId: string, confirmed: string | null) =>
+/** `into` es la caja donde entró o "entry:<id>" si ya estaba cargada como cobro sin identificar. */
+export const acceptNotice = (context: Context, id: string, into: string, confirmed: string | null) =>
   withContext(context, async (tx) => {
     await assertCan(tx, "payments.manage");
     const [notice] = await tx<{ person_id: string; amount_minor: bigint; paid_on: string; reference: string | null }[]>`
       select person_id, amount_minor, paid_on, reference from app.payment_notices where id = ${id} and status = 'pending' for update`;
     if (!notice) throw new DomainError("invalid_transition");
-    const result = await record(tx, context, {
-      payerId: notice.person_id, amount: notice.amount_minor, method: "transfer", cashAccountId, paidOn: notice.paid_on,
-      reference: notice.reference, key: id, chargeIds: [],
-    }, confirmed);
+    const entryId = into.startsWith("entry:") ? into.slice(6) : null;
+    const origin = entryId ? await entryPayment(tx, entryId)
+      : { amount: notice.amount_minor, method: "transfer" as const, cashAccountId: into, paidOn: notice.paid_on, reference: notice.reference };
+    if (origin.amount !== notice.amount_minor) throw new DomainError("line_mismatch");
+    const result = await record(tx, context, { ...origin, payerId: notice.person_id, key: id, chargeIds: [] }, confirmed, entryId);
     if ("paymentId" in result) {
       await tx`update app.payment_notices set status = 'accepted', payment_id = ${result.paymentId}, reviewed_by = ${context.userId}, reviewed_at = now()
         where id = ${id}`;
@@ -275,30 +301,6 @@ export type CashAccount = { id: string; name: string; kind: "cash" | "bank" | "w
 
 export const listCashAccounts = (context: Context) =>
   withContext(context, (tx) => tx<CashAccount[]>`select id, name, kind, is_active from app.cash_accounts order by is_active desc, created_at, name`);
-
-export const listCashBalances = (context: Context) =>
-  withContext(context, async (tx) => {
-    await assertCan(tx, "cash.read");
-    return tx<(CashAccount & { balance: bigint })[]>`
-      select c.id, c.name, c.kind, c.is_active, coalesce(sum(m.amount_minor), 0)::bigint as balance
-      from app.cash_accounts c left join app.cash_movements m on m.cash_account_id = c.id group by c.id order by c.is_active desc, c.created_at, c.name`;
-  });
-
-export const addCashAccount = (context: Context, input: { name: string; kind: CashAccount["kind"] }) =>
-  withContext(context, async (tx) => {
-    await assertCan(tx, "fees.manage");
-    const [row] = await tx<{ id: string }[]>`insert into app.cash_accounts (tenant_id, name, kind)
-      values (${context.tenantId}, ${input.name}, ${input.kind}) returning id`;
-    await tx`select app.log_event('cash_account.created', 'cash_account', ${row!.id}::uuid)`;
-  });
-
-export const setCashAccountActive = (context: Context, id: string, active: boolean) =>
-  withContext(context, async (tx) => {
-    await assertCan(tx, "fees.manage");
-    const result = await tx`update app.cash_accounts set is_active = ${active} where id = ${id}`;
-    if (result.count === 0) throw new DomainError("not_found");
-    await tx`select app.log_event(${`cash_account.${active ? "activated" : "deactivated"}`}, 'cash_account', ${id}::uuid)`;
-  });
 
 export type PaymentRow = AccountPayment & { person_id: string; account: string };
 

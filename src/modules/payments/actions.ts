@@ -20,7 +20,7 @@ const confirmed = (form: FormData) => {
 /** Primero muestra cómo se reparte el pago; lo asienta recién cuando se confirma ese mismo reparto. */
 function describe(result: service.PaymentResult): Omit<ActionState, "status"> {
   if ("receipt" in result) return { message: `Pago registrado. Recibo N.º ${result.receipt}.` };
-  const { lines, credit, signature } = result.plan;
+  const { lines, credit, signature, warning } = result.plan;
   return {
     message: lines.length ? "Así se va a imputar. Revisalo antes de registrar." : "No hay cuotas pendientes para este pago.",
     confirm: {
@@ -28,6 +28,7 @@ function describe(result: service.PaymentResult): Omit<ActionState, "status"> {
       items: [
         ...lines.map((l) => `${l.label}: ${formatMoney(l.amount)}${l.remaining > 0n ? `. Quedan debiendo ${formatMoney(l.remaining)}` : ", queda paga"}`),
         ...(credit > 0n ? [`Queda a favor: ${formatMoney(credit)}`] : []),
+        ...(warning ? [warning] : []),
       ],
     },
   };
@@ -63,8 +64,8 @@ export async function applyCredit(slug: string, _: ActionState, form: FormData):
 export async function acceptNotice(slug: string, _: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { context } = await requireStaff(slug);
-    const input = parseForm(z.object({ id: uuid, cashAccountId: uuid }), form);
-    const result = await service.acceptNotice(context, input.id, input.cashAccountId, confirmed(form));
+    const input = parseForm(z.object({ id: uuid, into: z.string().regex(/^(entry:)?[0-9a-f-]{36}$/, "Elegí dónde entró.") }), form);
+    const result = await service.acceptNotice(context, input.id, input.into, confirmed(form));
     if ("receipt" in result) refresh(slug);
     return describe(result);
   });
@@ -79,21 +80,13 @@ export async function rejectNotice(slug: string, _: ActionState, form: FormData)
   });
 }
 
-export async function addCashAccount(slug: string, _: ActionState, form: FormData): Promise<ActionState> {
+export async function identifyEntry(slug: string, _: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {
     const { context } = await requireStaff(slug);
-    await service.addCashAccount(context, parseForm(schema.cashAccountSchema, form));
-    refresh(slug);
-    return { message: "Caja agregada." };
-  });
-}
-
-export async function setCashAccountActive(slug: string, _: ActionState, form: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const { context } = await requireStaff(slug);
-    const input = parseForm(z.object({ id: uuid, active: z.enum(["true", "false"]) }), form);
-    await service.setCashAccountActive(context, input.id, input.active === "true");
-    refresh(slug);
+    const input = parseForm(z.object({ entryId: uuid, personId: uuid, key: uuid }), form);
+    const result = await service.identifyEntry(context, input, confirmed(form));
+    if ("receipt" in result) refresh(slug);
+    return describe(result);
   });
 }
 
