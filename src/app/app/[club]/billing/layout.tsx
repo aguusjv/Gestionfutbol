@@ -12,6 +12,7 @@ export default async function BillingLayout({ children, params }: LayoutProps<"/
         { href: base, label: "Resumen" },
         ...(can("charges.manage") ? [{ href: `${base}/run`, label: "Generar cuotas" }] : []),
         { href: `${base}/payments`, label: "Pagos" },
+        ...(can("payments.online") ? [{ href: `${base}/online`, label: "Pago en línea" }] : []),
         { href: `${base}/fees`, label: "Tarifas" },
       ]} />
       {children}

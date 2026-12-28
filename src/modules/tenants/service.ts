@@ -3,6 +3,7 @@ import { type Context, withContext } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
 import { pendingIds } from "@/modules/teams/service";
 import { assertCan } from "@/modules/identity/service";
+import type { Feature } from "@/modules/platform/schema";
 import type { ClubSettingsInput } from "./schema";
 
 export type ClubSettings = {
@@ -28,6 +29,13 @@ export async function updateSettings(context: Context, input: ClubSettingsInput)
     await tx`select app.log_event('settings.updated', 'tenant', ${context.tenantId}::uuid)`;
   });
 }
+
+export type ClubPlan = { name: string; features: Feature[]; max_members: number | null; max_branches: number | null; members: number; branches: number };
+export const getPlan = (context: Context) =>
+  withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    return (await tx<ClubPlan[]>`select * from app.my_plan()`)[0]!;
+  });
 
 export type CatalogItem = { id: string; name: string; address?: string | null; is_active: boolean };
 
@@ -56,6 +64,24 @@ export async function addSport(context: Context, input: { name: string }) {
     await tx`select app.log_event('sport.created', 'sport', ${row!.id}::uuid)`;
   });
 }
+
+/** Suma varias de una vez. Las que ya existen se saltean. */
+export const addSports = (context: Context, names: string[]) =>
+  withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    const rows = await tx<{ id: string }[]>`insert into app.sports (tenant_id, name) select ${context.tenantId}, n from unnest(${names}::text[]) n on conflict do nothing returning id`;
+    for (const row of rows) await tx`select app.log_event('sport.created', 'sport', ${row.id}::uuid)`;
+    return rows.length;
+  });
+
+/** Sólo saca la guía de Inicio: todo se sigue pudiendo cambiar. */
+export const finishSetup = (context: Context) =>
+  withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    const result = await tx`update app.tenants set setup_finished_at = now() where id = ${context.tenantId} and setup_finished_at is null`;
+    if (result.count === 0) throw new DomainError("invalid_transition");
+    await tx`select app.log_event('setup.finished', 'tenant', ${context.tenantId}::uuid)`;
+  });
 
 export type Season = { id: string; name: string; starts_on: string; ends_on: string; is_active: boolean };
 
@@ -120,7 +146,7 @@ export async function setCatalogActive(context: Context, kind: CatalogKind, id: 
 export type Overview = {
   people: number | null; unverified: number | null; portal_users: number | null;
   has_contact: boolean; branches: number; sports: number; staff: number | null;
-  members: number | null; seasons: number; requests: number; documents: number; notices: number; unidentified: number; to_approve: number; to_pay: number; to_review: number; observed: number; to_record: number; reservations: number; fees: number;
+  members: number | null; seasons: number; requests: number; documents: number; notices: number; unidentified: number; to_approve: number; to_pay: number; to_review: number; observed: number; to_record: number; reservations: number; fees: number; invites: number; setup_finished: boolean;
 };
 
 export const getOverview = (context: Context) =>
@@ -154,6 +180,8 @@ export const getOverview = (context: Context) =>
         (select count(*)::int from (${pendingIds(tx)}) x) as to_record,
         case when app.can('reservations.manage') then (select count(*)::int from app.reservations where status = 'pending' and expires_at > now()) else 0 end as reservations,
         (select count(*)::int from app.fees where is_active) as fees,
+        case when app.can('users.read') then (select count(*)::int from app.invitations where kind = 'staff' and accepted_at is null and revoked_at is null and expires_at > now()) else 0 end as invites,
+        (select setup_finished_at is not null from app.tenants) as setup_finished,
         (select contact_email is not null or contact_phone is not null from app.tenants) as has_contact,
         (select count(*)::int from app.branches where is_active) as branches,
         (select count(*)::int from app.sports where is_active) as sports,

@@ -12,7 +12,7 @@ import { createBenefit, createCharge, revokeBenefit } from "@/modules/billing/ac
 import { benefitScopes } from "@/modules/billing/schema";
 import { listBenefits } from "@/modules/billing/service";
 import { applyCredit, registerPayment } from "@/modules/payments/actions";
-import { methods } from "@/modules/payments/schema";
+import { manualMethods } from "@/modules/payments/schema";
 import { getAccount, listCashAccounts } from "@/modules/payments/service";
 import { loadPerson } from "@/modules/people/load";
 
@@ -55,7 +55,7 @@ export default async function AccountPage({ params }: PageProps<"/app/[club]/mem
             <input type="hidden" name="key" value={randomUUID()} />
             <FormSelect label="Quién paga" name="payerId" defaultValue={account.family?.payer_id ?? id} options={people} />
             <FormField label="Importe" name="amount" inputMode="decimal" autoComplete="off" hint="Por ejemplo: 10.000" />
-            <FormSelect label="Medio" name="method" defaultValue="" placeholder="Elegí" options={Object.entries(methods).map(([value, label]) => ({ value, label }))} />
+            <FormSelect label="Medio" name="method" defaultValue="" placeholder="Elegí" options={Object.entries(manualMethods).map(([value, label]) => ({ value, label }))} />
             <FormSelect label="Entra en" name="cashAccountId" defaultValue="" placeholder="Elegí" options={cash.filter((c) => c.is_active).map((c) => ({ value: c.id, label: c.name }))} />
             <FormField label="Fecha" name="paidOn" id="paid-on" type="date" defaultValue={now} max={now} />
             <FormField label="Referencia (opcional)" name="reference" maxLength={120} hint="Número de operación o de recibo en papel." />

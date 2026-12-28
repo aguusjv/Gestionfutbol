@@ -152,3 +152,17 @@ erDiagram
 | `alerts` | Una alerta abierta por problema, con aviso y cierre |
 
 El teléfono (`auth.mfa_factors`) y las sesiones (`auth.sessions`) son de Supabase Auth. `app.my_session` los lee en cada pedido; `app.clear_mfa` es la única que los borra. Ninguna de estas tablas da permisos a `app_server`: se usan por funciones.
+
+## Planes y pago en línea (E9)
+```mermaid
+erDiagram
+  plans ||--o{ tenants : asigna
+  tenants ||--o{ payment_connections : "conecta su cuenta"
+  payment_connections ||--o{ online_payments : cobra
+  online_payments |o--o| payments : "se acredita como"
+  online_payments ||--o{ payment_events : "avisos por orden"
+```
+- `plans.features` y `permissions.feature` deciden qué permisos quedan vigentes en `effective_permissions`.
+- `online_payments.id` es la referencia externa y la clave de idempotencia. Hay una sola conexión activa por club y por cuenta.
+- `payment_events` guarda qué se avisó y cómo terminó, sin el cuerpo.
+- Comisión y retención son movimientos de gasto enlazados al pago en línea.

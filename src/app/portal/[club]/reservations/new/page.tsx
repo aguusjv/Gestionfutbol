@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ActionForm, FormSelect, Submit } from "@/components/action-form";
 import { buttonClass, Empty, Field, PageHeader, Section, Select } from "@/components/ui";
@@ -14,7 +15,8 @@ import { addDays } from "@/modules/facilities/slots";
 export const metadata: Metadata = { title: "Reservar" };
 
 export default async function PortalBooking({ params, searchParams }: PageProps<"/portal/[club]/reservations/new">) {
-  const { club, context } = await requireClub((await params).club);
+  const { club, context, has } = await requireClub((await params).club);
+  if (!has("facilities")) notFound();
   const { date: rawDate, kind } = await searchParams;
   const parsed = z.iso.date().safeParse(rawDate);
   const date = parsed.success && parsed.data >= today() ? parsed.data : today();

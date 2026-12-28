@@ -22,6 +22,7 @@
     "backup:check": "tsx scripts/restore-check.ts",
     "mfa:reset": "tsx scripts/reset-mfa.ts",
     "jobs": "tsx scripts/jobs.ts",
+    "sim:pagos": "tsx scripts/pagos.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit",

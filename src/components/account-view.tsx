@@ -80,7 +80,7 @@ export function PaymentList({ payments, slug, canReverse, empty }: { payments: A
           </div>
           <div className="flex flex-wrap items-start gap-x-5">
             <a href={`/api/clubs/${slug}/receipts/${p.id}`} className={buttonClass("ghost")}>Descargar recibo<span className="sr-only"> {p.receipt_number}</span></a>
-            {canReverse && !p.reversed && (
+            {canReverse && !p.reversed && p.method !== "online" && (
               <ConfirmAction action={reversePayment.bind(null, slug)} fields={{ id: p.id }} label="Revertir"
                 question="La caja registra la salida del mismo importe y las cuotas vuelven a deberse. No se puede deshacer." reason="Motivo" confirmLabel="Revertir pago" />
             )}

@@ -69,6 +69,20 @@ const messages = {
   credential_invalid: "El código no es válido o fue anulado. Buscá a la persona por nombre o documento.",
   gate_denied: "La persona ya no figura habilitada. Volvé a consultarla.",
   reason_required: "Indicá el motivo.",
+  feature_off: "El plan del club no incluye esta función.",
+  limit_members: "El plan del club llegó al máximo de socios activos. Para sumar más hay que cambiar de plan.",
+  limit_branches: "El plan del club llegó al máximo de sedes activas. Para sumar otra hay que cambiar de plan.",
+  plan_in_use: "Hay clubes con ese plan. Pasalos a otro antes de darlo de baja.",
+  duplicate_plan: "Ya hay un plan con ese nombre.",
+  online_unavailable: "El club no está recibiendo pagos en línea en este momento.",
+  online_amount: "El importe tiene que ser mayor que cero y no superar lo que elegiste pagar.",
+  online_in_progress: "Ya hay un pago en proceso por alguna de esas cuotas. Esperá a que se defina para no pagar dos veces.",
+  online_failed: "Mercado Pago no respondió como esperábamos. No se cobró nada: probá de nuevo en unos minutos.",
+  online_open: "Hay pagos en línea sin definir. Pausá los cobros y desconectá cuando terminen: como máximo, en un día.",
+  online_refund_only: "Los pagos en línea se devuelven desde Pago en línea, para que la plata vuelva a quien pagó.",
+  connection_invalid: "La autorización venció o no se completó. Empezá de nuevo desde Pago en línea.",
+  connection_exists: "El club ya tiene otra cuenta conectada. Desconectala antes de sumar una nueva.",
+  account_in_use: "Esa cuenta de Mercado Pago ya está conectada a otro club.",
   unexpected: "Algo falló de nuestro lado. Probá de nuevo en un momento.",
 } as const;
 
@@ -99,9 +113,10 @@ export function toDomainError(error: unknown): DomainError | undefined {
     if (pg.constraint_name === "tenants_slug_key") {
       return new DomainError("duplicate_slug", { fields: { slug: messages.duplicate_slug } });
     }
+    if (pg.constraint_name === "plans_name_key") return new DomainError("duplicate_plan", { fields: { name: messages.duplicate_plan } });
     const known: Record<string, ErrorCode> = {
       enrollments_open_key: "already_enrolled", memberships_open_key: "already_member",
-      family_members_current_key: "in_other_family", charges_recurring_key: "plan_changed", activities_slot_key: "activity_exists", payments_entry_key: "invalid_transition", expense_approvals_once: "invalid_transition", bank_lines_movement_key: "invalid_transition",
+      family_members_current_key: "in_other_family", charges_recurring_key: "plan_changed", activities_slot_key: "activity_exists", payments_entry_key: "invalid_transition", expense_approvals_once: "invalid_transition", bank_lines_movement_key: "invalid_transition", payment_connections_account_key: "account_in_use", payment_connections_club_key: "connection_exists",
     };
     return new DomainError(known[pg.constraint_name ?? ""] ?? "duplicate");
   }

@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Estado del sistema" };
 const events: Record<string, string> = {
   action_failed: "Falló una operación", api_failed: "Falló una descarga", request_failed: "Falló una página", job_failed: "Falló un proceso de fondo",
   mail_failed: "No salió un correo", health_failed: "La base no respondió", jobs_failed: "Fallaron los procesos de fondo", recovery_failed: "Falló la recuperación de contraseña",
+  online_failed: "Falló una consulta a Mercado Pago",
   overflow: "Demasiados errores distintos en una hora",
 };
 const when = (value: string | null | undefined) => (value ? formatDateTime(new Date(value)) : "Nunca");

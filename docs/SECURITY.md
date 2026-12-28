@@ -41,6 +41,12 @@
 | Quitar el segundo factor a otra persona | Con permiso, motivo, registro y sólo si la cuenta es exclusiva del club | `security.test.ts` |
 | Descarga masiva o prueba de códigos de carnet al azar | 120 descargas y 600 consultas de portería por cuenta cada 10 minutos | Sin prueba propia |
 | Copia de seguridad robada o alterada | Cifrado autenticado con clave aparte | `backup.test.ts` |
+| Aviso de pago falso, repetido o desordenado | Firma HMAC, aviso único y consulta directa de la orden; el cuerpo no se cree | `online.test.ts`, `pagos.spec.ts` |
+| Acreditar con el pago de otro club, otra orden u otro importe | El club sale de la cuenta que cobró; se cotejan orden, moneda, total y pagado | `online.test.ts` |
+| Volver del navegador diciendo "pagado" | La página muestra lo que responde el servidor | `online.test.ts`, `pagos.spec.ts` |
+| Conectar la cuenta de otro o robar una autorización | Pedido de un solo uso, 10 minutos, atado a la persona, con PKCE | `online.test.ts` |
+| Leer las autorizaciones de Mercado Pago | Cifrado AES-256-GCM con clave fuera de la base; la aplicación no puede leer la columna | `online.test.ts` (unitaria e integración) |
+| Usar un módulo o superar un límite que el plan no da | Permisos efectivos y disparadores en la base | `plans.test.ts` |
 | Alterar la auditoría | Disparador que rechaza cambios y borrados | `roles.test.ts` |
 
 La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` no se expone por la API de Supabase.
@@ -57,6 +63,8 @@ La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` 
 9. **El permiso de ver legajos es para todos los tipos.** Si el club carga aptos médicos, conviene separar ese permiso antes del piloto.
 10. **Las funciones de fondo confían en el servidor.** Las llama `app_server` sin usuario; si se filtrara esa conexión, podría leer correos en cola.
 11. **Un carnet compartido por captura funciona** hasta que se anule. Portería tiene que comparar nombre y edad.
+12. **Al pagar en línea, el correo y el documento de quien paga van a Mercado Pago**, que los pide. Tiene que figurar en la política de privacidad.
+13. **La fecha de la firma no limita su antigüedad**, porque Mercado Pago reintenta durante días. Repetir un aviso viejo sólo provoca otra consulta.
 
 ## Antes de datos reales
 Invitaciones por correo, ensayo de restauración en el servicio contratado, control externo de disponibilidad, revisión de permisos con el club, política de privacidad y retención revisadas por un profesional, y contrato con el club. Este documento no certifica cumplimiento normativo.

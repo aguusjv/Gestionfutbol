@@ -3,6 +3,7 @@ import { type Context, withContext } from "@/lib/db";
 import { env } from "@/lib/env";
 import { mailer, type SendMail } from "@/lib/mail";
 import { logger } from "@/lib/logger";
+import { runOnlineChecks } from "@/modules/online/service";
 import * as operations from "@/modules/operations/service";
 
 const background: Context = { userId: null, tenantId: null };
@@ -61,6 +62,8 @@ export async function runJobs() {
   };
   await step("reservations", async () => ({ expired: await count("expire_all_reservations") }));
   await step("reminders", async () => ({ reminders: await count("queue_due_reminders") }));
+  // Antes que el correo, para que el aviso de un pago recuperado salga en la misma vuelta.
+  await step("online", async () => { const r = await runOnlineChecks(); return { online: r.checked, onlineFailed: r.failed, renewed: r.renewed }; });
   await step("mail", () => sendQueued());
   await step("alerts", async () => ({ alerts: await sendAlerts() }));
   await operations.beat("jobs", ok, result);

@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: LayoutProps<"/app/[club]">): 
 }
 
 export default async function ClubLayout({ children, params }: LayoutProps<"/app/[club]">) {
-  const { club, context, can, canSomewhere } = await requireStaff((await params).club);
+  const { club, context, can, canSomewhere, has } = await requireStaff((await params).club);
   const clubs = await getMyClubs();
   const base = `/app/${club.slug}`;
   const items: (NavItem | false)[] = [
@@ -21,8 +21,8 @@ export default async function ClubLayout({ children, params }: LayoutProps<"/app
     can("people.read") && { href: `${base}/members`, label: "Personas", icon: "people" },
     can("people.read") && { href: `${base}/families`, label: "Familias", icon: "families" },
     canSomewhere("enrollments.read") && { href: `${base}/sports`, label: "Categorías", icon: "sports" },
-    canSomewhere("enrollments.read") && { href: `${base}/activities`, label: "Agenda deportiva", icon: "agenda" },
-    (can("reservations.read") || canSomewhere("enrollments.read")) && { href: `${base}/calendar`, label: "Calendario", icon: "calendar" },
+    has("teams") && canSomewhere("enrollments.read") && { href: `${base}/activities`, label: "Agenda deportiva", icon: "agenda" },
+    (can("reservations.read") || has("teams") && canSomewhere("enrollments.read")) && { href: `${base}/calendar`, label: "Calendario", icon: "calendar" },
     can("reservations.read") && { href: `${base}/reservations`, label: "Reservas", icon: "reservations" },
     canSomewhere("announcements.manage") && { href: `${base}/announcements`, label: "Comunicados", icon: "announcements" },
     can("charges.read") && { href: `${base}/billing`, label: "Cuotas y pagos", icon: "billing" },
@@ -34,9 +34,10 @@ export default async function ClubLayout({ children, params }: LayoutProps<"/app
     can("settings.manage") && { href: `${base}/settings`, label: "Datos del club", icon: "club" },
     can("settings.manage") && { href: `${base}/settings/catalog`, label: "Sedes y disciplinas", icon: "catalog" },
     can("settings.manage") && { href: `${base}/settings/records`, label: "Tipos de socio", icon: "records" },
-    can("settings.manage") && { href: `${base}/settings/access`, label: "Reglas de ingreso", icon: "access" },
+    has("gate") && can("settings.manage") && { href: `${base}/settings/access`, label: "Reglas de ingreso", icon: "access" },
     can("users.read") && { href: `${base}/settings/users`, label: "Usuarios", icon: "users" },
     can("users.read") && { href: `${base}/settings/roles`, label: "Roles y permisos", icon: "roles" },
+    can("settings.manage") && { href: `${base}/settings/plan`, label: "Plan", icon: "plan" },
     can("audit.read") && { href: `${base}/audit`, label: "Actividad", icon: "audit" },
   ];
   const elsewhere = clubs.length > 1 || club.has_portal;

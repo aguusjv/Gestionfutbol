@@ -13,7 +13,7 @@ import { listPortalPeople, type PortalPerson } from "@/modules/people/service";
 export const metadata: Metadata = { title: "Mi familia" };
 
 export default async function PortalHome({ params }: PageProps<"/portal/[club]">) {
-  const { club, context } = await requireClub((await params).club);
+  const { club, context, has } = await requireClub((await params).club);
   const [people, account, agenda, resources] = await Promise.all([listPortalPeople(context), getPortalAccount(context), listFamilyAgenda(context), listResources(context)]);
   const spaces = resources.filter((r) => r.is_active && r.in_portal);
   const next = account.charges.filter((c) => !c.voided && c.balance_minor > 0n).at(-1);
@@ -31,14 +31,14 @@ export default async function PortalHome({ params }: PageProps<"/portal/[club]">
         </span>
         <ChevronRight size={20} aria-hidden className="shrink-0 text-muted" />
       </Link>
-      {coming.length > 0 && (
+      {has("teams") && coming.length > 0 && (
         <div className="mb-8">
           <h2 className="mb-2 text-xl">Lo que viene</h2>
           <FamilyAgenda activities={coming.slice(0, 5)} showPerson />
           {coming.length > 5 && <p className="mt-2 text-sm text-muted">Hay más en la ficha de cada persona.</p>}
         </div>
       )}
-      {spaces.length > 0 && (
+      {has("facilities") && spaces.length > 0 && (
         <Link href={`/portal/${club.slug}/reservations`} className="mb-8 flex min-h-16 items-center justify-between gap-3 border-y border-line bg-surface px-4 hover:bg-ground">
           <span><span className="block font-semibold">Reservas</span><span className="text-sm text-muted">Canchas y otros espacios del club</span></span>
           <ChevronRight size={20} aria-hidden className="shrink-0 text-muted" />

@@ -92,7 +92,7 @@ describe("operador de la plataforma", () => {
   it("crea un club con su invitación y no ve datos de ninguno", async () => {
     const [op, guest] = await Promise.all([operator(), createUser()]);
     const slug = `n-${randomUUID().slice(0, 12)}`;
-    const token = await platform.createClub(op.id, { name: "Club Nuevo", slug, adminEmail: guest.email });
+    const token = await platform.createClub(op.id, { name: "Club Nuevo", slug, adminEmail: guest.email, planId: (await platform.listPlans(op.id)).find((p) => p.is_default)!.id });
     const club = (await platform.listClubs(op.id)).find((c) => c.slug === slug)!;
     expect(club).toMatchObject({ has_admin: false, pending_admin_invite: true });
     await identity.acceptInvitation(guest.id, token);
@@ -105,7 +105,7 @@ describe("operador de la plataforma", () => {
 
   it("no puede invitarse a sí mismo ni aceptar una invitación", async () => {
     const op = await operator();
-    await expect(platform.createClub(op.id, { name: "Propio", slug: `n-${randomUUID().slice(0, 12)}`, adminEmail: op.email }))
+    await expect(platform.createClub(op.id, { name: "Propio", slug: `n-${randomUUID().slice(0, 12)}`, adminEmail: op.email, planId: (await platform.listPlans(op.id)).find((p) => p.is_default)!.id }))
       .rejects.toThrow("operator_cannot_join");
     const club = await createClub();
     const { token } = await staffInvite(club, op.email);

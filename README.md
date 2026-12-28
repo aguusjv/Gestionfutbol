@@ -9,6 +9,7 @@ Requisitos: Node 22.12 o superior, pnpm 10 y Docker en ejecución.
 pnpm install
 pnpm local:setup  # Supabase local + .env.local + datos ficticios
 pnpm dev       # http://localhost:3000
+pnpm sim:pagos   # en otra terminal: simulador de Mercado Pago, http://localhost:4010
 pnpm jobs --watch  # en otra terminal: correos al buzón de prueba, http://127.0.0.1:54324
 ```
 
@@ -17,7 +18,7 @@ Todas usan la contraseña `clubes-local-2026` y sólo existen en tu base local. 
 
 | Cuenta | Para ver |
 |---|---|
-| operador@plataforma.test | Alta y suspensión de clubes, y estado del sistema |
+| operador@plataforma.test | Alta y suspensión de clubes, planes y estado del sistema |
 | admin@horizonte.test | Administración completa de Club Horizonte |
 | secretaria@horizonte.test | Padrón, socios, familias, inscripciones, importador y legajos, reservas, espacios y comunicados |
 | entrenador@horizonte.test | Ve Fútbol, sin fichas ni contactos. Organiza la Sub-13: asistencia, partidos y convocatorias |

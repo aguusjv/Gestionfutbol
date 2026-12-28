@@ -55,6 +55,8 @@ for (const user of users) {
 
 await sql.begin(async (tx) => {
   await tx`insert into app.platform_admins (user_id) values (${id("operador")})`;
+  // Sólo para probar módulos y límites: los planes comerciales todavía no están definidos.
+  await tx`insert into app.plans (name, features, max_members, max_branches) values ('Esencial (ejemplo)', '{teams,announcements}', 200, 1)`;
 
   const clubs = [
     { key: "horizonte", name: "Club Horizonte", primary: "#1d4e6b", secondary: "#f0b323", crest: "stripes", sports: ["Fútbol", "Vóley"], branch: "Sede central", admin: "h.admin" },

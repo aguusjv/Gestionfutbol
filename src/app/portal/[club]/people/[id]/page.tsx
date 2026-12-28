@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Ficha" };
 
 export default async function PortalPersonPage({ params }: PageProps<"/portal/[club]/people/[id]">) {
   const { club: slug, id } = await params;
-  const { club, context } = await requireClub(slug);
+  const { club, context, has } = await requireClub(slug);
   // En el portal sólo cuenta el vínculo familiar, aunque la cuenta también sea del equipo.
   if (!(await listPortalPeople(context)).some((p) => p.id === id)) notFound();
   const [p, memberships, enrollments, open, documents, types, agenda, attendance] = await Promise.all([
@@ -49,7 +49,7 @@ export default async function PortalPersonPage({ params }: PageProps<"/portal/[c
         </p>
       )}
 
-      {p.status === "active" && <Link href={`/portal/${club.slug}/people/${id}/card`} className={buttonClass("primary", "mb-8")}>Ver el carnet</Link>}
+      {has("gate") && p.status === "active" && <Link href={`/portal/${club.slug}/people/${id}/card`} className={buttonClass("primary", "mb-8")}>Ver el carnet</Link>}
 
       <Section title="Deportes">
         {enrollments.length === 0 ? <Empty title="No tiene inscripciones." /> : (
@@ -75,7 +75,7 @@ export default async function PortalPersonPage({ params }: PageProps<"/portal/[c
         )}
       </Section>
 
-      {(agenda.length > 0 || attendance.length > 0) && (
+      {has("teams") && (agenda.length > 0 || attendance.length > 0) && (
         <Section title="Agenda">
           {coming.length > 0 ? <FamilyAgenda activities={coming} /> : <p className="text-muted">No hay nada programado para los próximos 30 días.</p>}
           {past.length > 0 && <><h3 className="mb-2 mt-6 font-semibold">Últimas dos semanas</h3><FamilyAgenda activities={past} /></>}

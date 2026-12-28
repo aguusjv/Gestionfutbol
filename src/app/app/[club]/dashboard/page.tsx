@@ -4,6 +4,7 @@ import Link from "next/link";
 import { buttonClass, Empty, PageHeader, Section } from "@/components/ui";
 import { requireStaff } from "@/lib/session";
 import { getOverview } from "@/modules/tenants/service";
+import { canSetUp, setupSteps } from "@/modules/tenants/setup";
 
 export const metadata: Metadata = { title: "Inicio" };
 
@@ -12,15 +13,7 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
   const data = await getOverview(context);
   const base = `/app/${club.slug}`;
 
-  const steps = can("settings.manage") && can("users.read") && can("people.read") ? [
-    { done: data.has_contact, label: "Cargar los datos de contacto", href: `${base}/settings` },
-    { done: data.branches > 0, label: "Agregar la primera sede", href: `${base}/settings/catalog` },
-    { done: data.sports > 0, label: "Agregar las disciplinas", href: `${base}/settings/catalog` },
-    { done: data.seasons > 0, label: "Crear la temporada", href: `${base}/settings/catalog` },
-    { done: data.fees > 0, label: "Definir las tarifas", href: `${base}/billing/fees` },
-    { done: (data.staff ?? 0) > 1, label: "Invitar a otra persona del equipo", href: `${base}/settings/users` },
-    { done: (data.people ?? 0) > 0, label: "Importar el padrón o cargar la primera persona", href: `${base}/members/import` },
-  ] : [];
+  const steps = canSetUp(can) && !data.setup_finished ? setupSteps(data) : [];
   const tasks = [
     { count: data.requests, one: "pedido de inscripción para responder", many: "pedidos de inscripción para responder", href: `${base}/sports` },
     { count: data.documents, one: "documento para revisar", many: "documentos para revisar", href: `${base}/documents` },
@@ -43,12 +36,13 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
 
       {pending > 0 && (
         <Section title={`Puesta en marcha: ${pending === 1 ? "falta 1 paso" : `faltan ${pending} pasos`}`}>
+          <Link href={`${base}/setup?step=${steps.find((s) => !s.done)!.key}`} className={buttonClass("primary", "mb-3")}>{pending === steps.length ? "Empezar" : "Seguir donde quedó"}</Link>
           <ul className="grid gap-1">
             {steps.map((step) => (
-              <li key={step.label} className="flex min-h-11 items-center gap-3">
+              <li key={step.key} className="flex min-h-11 items-center gap-3">
                 {step.done ? <Check size={18} className="text-ok" aria-hidden /> : <Circle size={18} className="text-field" aria-hidden />}
                 {step.done ? <span className="text-muted">{step.label}<span className="sr-only"> (listo)</span></span>
-                  : <Link href={step.href} className="font-semibold text-brand-text underline underline-offset-4">{step.label}</Link>}
+                  : <Link href={`${base}/setup?step=${step.key}`} className="font-semibold text-brand-text underline underline-offset-4">{step.label}</Link>}
               </li>
             ))}
           </ul>

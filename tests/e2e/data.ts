@@ -35,3 +35,21 @@ export async function seedFamily(id: string) {
     await sql.end();
   }
 }
+
+/** Deuda nueva para la familia Ríos, y el Parque sin cuenta de cobro conectada. */
+export async function seedOnline(id: string) {
+  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  const url = process.env.ADMIN_DATABASE_URL!;
+  if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) throw new Error("E2E sólo en local.");
+  const sql = postgres(url, { max: 1 });
+  try {
+    const [payer] = await sql`select p.tenant_id, p.id, u.id as user_id from app.person_user_links l join app.people p on p.id = l.person_id join app.tenants t on t.id = p.tenant_id and t.slug = 'parque' join app.users u on u.id = l.user_id where u.email = 'rios@familias.test'`;
+    await sql`update app.payment_connections set disconnected_at = now(), access_cipher = null, refresh_cipher = null where tenant_id = ${payer!.tenant_id} and disconnected_at is null`;
+    for (const [i, amount] of [2_880_000, 1_000_000].entries()) {
+      await sql`insert into app.charges (tenant_id, person_id, kind, description, source_id, gross_minor, due_on, created_by)
+        values (${payer!.tenant_id}, ${payer!.id}, 'manual', ${`Cuota ${i + 1} ${id}`}, gen_random_uuid(), ${amount}, app.today() - ${i}::int, ${payer!.user_id})`;
+    }
+  } finally {
+    await sql.end();
+  }
+}

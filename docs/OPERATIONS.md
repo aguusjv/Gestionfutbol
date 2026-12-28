@@ -12,9 +12,9 @@ Todo lo de acá está probado **sólo en local**, con datos ficticios. No hay am
 ### Último ensayo, 28/12/2026
 | Contenido | Resultado |
 |---|---|
-| 59.258 filas en 83 tablas y 2 archivos, 3,1 MB | Correcto |
-| Copiar y cifrar | 1 s |
-| Abrir, levantar un servidor, restaurar y comparar | 7,7 s |
+| 65.858 filas en 88 tablas y 2 archivos, 3,4 MB | Correcto |
+| Copiar y cifrar | 0,9 s |
+| Abrir, levantar un servidor, restaurar y comparar | 5,3 s |
 
 El ensayo compara filas por tabla, total de caja y de cuotas, huella de cada archivo, protección por club en todas las tablas, y que con el rol de la aplicación no se vea nada sin sesión.
 Los tiempos son de un equipo local con pocos datos: no sirven para prometer un plazo.
@@ -27,13 +27,15 @@ Los tiempos son de un equipo local con pocos datos: no sirven para prometer un p
 El plan gratuito de Supabase no incluye copias automáticas y el Pro conserva 7 días (consultado el 28/12/2026 en supabase.com/pricing). Su página de precios no dice que incluyan los archivos subidos: por eso esta copia los guarda.
 
 ## Procesos de fondo y alertas
-`POST /api/jobs` se llama cada pocos minutos. Vence reservas, prepara recordatorios, envía correos y revisa alertas. Si un paso falla, los demás corren igual.
+`POST /api/jobs` se llama cada pocos minutos. Vence reservas, prepara recordatorios, controla pagos en línea, renueva sus autorizaciones, envía correos y revisa alertas. Si un paso falla, los demás corren igual.
 
 | Alerta | Cuándo se abre | Qué mirar |
 |---|---|---|
 | Correos que no salieron | Hubo cinco intentos fallidos en 2 días | Proveedor de correo y `last_error` en `app.deliveries` |
 | Correos demorados | Más de 30 minutos en espera | Que corra `/api/jobs` y que haya un adaptador configurado |
 | Errores del sistema | 5 o más en una hora | Estado del sistema: operación, ruta y código |
+| Pagos en línea avisados y sin asentar | Más de una hora | Estado de Mercado Pago, errores `online_failed` y que corra `/api/jobs` |
+| Autorización de Mercado Pago por vencer | No se pudo renovar sola | Pedir al club que vuelva a conectar la cuenta |
 | Copia atrasada | Más de 26 horas sin una copia correcta | Salida de `pnpm backup` |
 
 Cada alerta se avisa una vez por correo a quien opera la plataforma y se cierra sola. Se ven en **Plataforma › Estado del sistema**.
@@ -47,7 +49,7 @@ Si se frena el propio proceso, no puede avisar. Para eso está `GET /api/health/
 - **Salida de alguien del equipo:** Usuarios › Revocar todo el acceso. Rige en el pedido siguiente.
 
 ## Incidente de seguridad
-1. **Cortar.** Revocar la cuenta. Si es un club, suspenderlo desde Plataforma. Si es un secreto, rotarlo: `SUPABASE_SECRET_KEY`, contraseña de `app_server`, `JOBS_SECRET`.
+1. **Cortar.** Revocar la cuenta. Si es un club, suspenderlo desde Plataforma. Si es un secreto, rotarlo: `SUPABASE_SECRET_KEY`, contraseña de `app_server`, `JOBS_SECRET`, `PAYMENTS_CLIENT_SECRET` o `PAYMENTS_WEBHOOK_SECRET`. Si se cambia `PAYMENTS_TOKEN_KEY`, cada club tiene que conectar su cuenta de nuevo: esa clave se guarda como la de las copias.
 2. **Conservar.** Hacer una copia y guardar los registros antes de corregir. La actividad no se puede modificar ni borrar.
 3. **Medir.** Actividad del club: exportaciones, archivos abiertos y cambios de acceso, por persona y hora.
 4. **Avisar.** Al club afectado, qué pasó y qué datos alcanzó. Los plazos y avisos legales los define un profesional.

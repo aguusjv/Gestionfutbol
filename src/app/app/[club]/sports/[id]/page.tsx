@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Categoría" };
 
 export default async function CategoryPage({ params }: PageProps<"/app/[club]/sports/[id]">) {
   const { club: slug, id } = await params;
-  const { club, context, can } = await requireStaff(slug);
+  const { club, context, can, has } = await requireStaff(slug);
   const c = await loadOr404(id, (valid) => getCategory(context, valid));
   const roster = await getRoster(context, id);
   const base = `/app/${club.slug}`;
@@ -34,7 +34,7 @@ export default async function CategoryPage({ params }: PageProps<"/app/[club]/sp
 
   return (
     <>
-      <TeamHeader category={c} base={base} />
+      <TeamHeader category={c} base={base} teams={has("teams")} />
       <p className="mb-6 max-w-prose">
         {c.season}. {c.capacity === null ? "Sin límite de lugares" : `${c.taken} de ${c.capacity} lugares ocupados`}.{" "}
         {birth && `Nacidos ${birth}. `}{[c.schedule, c.branch, c.responsible && `a cargo de ${c.responsible}`].filter(Boolean).join(", ")}{" "}

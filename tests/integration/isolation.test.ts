@@ -93,6 +93,12 @@ describe("T01 · aislamiento entre clubes", () => {
     await facilities.createBlock(adminB.context, { id: crypto.randomUUID(), resourceId, kind: "maintenance", title: "Pintura", date: "2027-03-02", time: "10:00", endDate: "2027-03-02", endTime: "12:00" });
     await notifications.publishAnnouncement(adminB.context, { id: crypto.randomUUID(), title: "Aviso de B", body: "Sólo para B", audience: { kind: "staff", id: null }, byEmail: true });
     await notifications.savePreferences(adminB.context, []);
+    // Pago en línea: cuenta conectada, autorización a medias, un pago empezado y un aviso.
+    const [connection] = await admin()<{ id: string }[]>`insert into app.payment_connections (tenant_id, provider_user_id, is_test, access_cipher, refresh_cipher, expires_at, refresh_after, cash_account_id, connected_by)
+      values (${b.id}, ${`b-${b.slug}`}, true, 'v1.x', 'v1.y', now() + interval '100 days', now() + interval '90 days', ${bank!.id}, ${adminB.id}) returning id`;
+    await admin()`insert into app.online_states (state_hash, tenant_id, user_id, verifier) values (${crypto.randomUUID()}, ${b.id}, ${adminB.id}, ${"v".repeat(50)})`;
+    await admin()`insert into app.online_payments (id, tenant_id, connection_id, payer_id, charge_ids, amount_minor, created_by) values (${crypto.randomUUID()}, ${b.id}, ${connection!.id}, ${personB}, ${[crypto.randomUUID()]}::uuid[], 100, ${adminB.id})`;
+    await admin()`insert into app.payment_events (id, tenant_id, order_id, action) values (${(crypto.randomUUID() + crypto.randomUUID()).replaceAll("-", "")}, ${b.id}, 'ORD-B', 'order.processed')`;
     await gate.createException(adminB.context, { personId: personB, validUntil: today(), reason: "Prueba" });
     await gate.getCredential(adminB.context, personB);
     await gate.registerAccess(adminB.context, personB, "search", true);

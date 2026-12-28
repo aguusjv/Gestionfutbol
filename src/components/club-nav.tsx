@@ -1,11 +1,11 @@
 "use client";
-import { Building2, CalendarCheck, CalendarDays, CalendarRange, ClipboardList, HandCoins, DoorOpen, KeyRound, FileCheck, Home, IdCard, Landmark, MapPin, Megaphone, Menu, ShieldCheck, Tags, Trophy, UserCog, Users, UsersRound, Wallet, X } from "lucide-react";
+import { Building2, CalendarCheck, CalendarDays, CalendarRange, ClipboardList, HandCoins, DoorOpen, KeyRound, FileCheck, Home, IdCard, Landmark, MapPin, Megaphone, Menu, Package, ShieldCheck, Tags, Trophy, UserCog, Users, UsersRound, Wallet, X } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-const icons = { home: Home, people: Users, families: UsersRound, sports: Trophy, documents: FileCheck, agenda: CalendarDays, calendar: CalendarRange, reservations: CalendarCheck, spaces: MapPin, announcements: Megaphone, records: IdCard, billing: Wallet, treasury: Landmark, expenses: HandCoins, gate: DoorOpen, access: KeyRound, club: Building2, catalog: Tags, users: UserCog, roles: ShieldCheck, audit: ClipboardList };
+const icons = { home: Home, people: Users, families: UsersRound, sports: Trophy, documents: FileCheck, agenda: CalendarDays, calendar: CalendarRange, reservations: CalendarCheck, spaces: MapPin, announcements: Megaphone, records: IdCard, billing: Wallet, treasury: Landmark, expenses: HandCoins, gate: DoorOpen, access: KeyRound, club: Building2, catalog: Tags, users: UserCog, roles: ShieldCheck, plan: Package, audit: ClipboardList };
 export type NavItem = { href: string; label: string; icon: keyof typeof icons };
 
 export function ClubNav({ items }: { items: NavItem[] }) {

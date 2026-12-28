@@ -11,6 +11,7 @@ test("alta de un club: operador, administradora, padrón, tutora y revocación",
   await page.getByLabel("Nombre", { exact: true }).fill(`Club Prueba ${id}`);
   await page.getByLabel("Dirección web").fill(slug);
   await page.getByLabel("Correo de quien administra").fill(`admin-${id}@pruebas.test`);
+  await page.getByLabel("Plan", { exact: true }).selectOption({ label: "Esencial (ejemplo)" });
   await page.getByRole("button", { name: "Crear club" }).click();
   const adminLink = await page.getByLabel(/Copiá el enlace/).inputValue();
   expect(adminLink.startsWith(`${baseURL}/invite/`)).toBe(true);
@@ -30,10 +31,48 @@ test("alta de un club: operador, administradora, padrón, tutora y revocación",
   await expect(page).toHaveURL(new RegExp(`/app/${slug}/dashboard`));
   await expect(page.getByText("Puesta en marcha: faltan 7 pasos")).toBeVisible();
 
-  await page.goto(`/app/${slug}/settings/catalog`);
-  await page.getByLabel("Nombre de la disciplina").fill("Fútbol");
-  await page.getByRole("button", { name: "Agregar disciplina" }).click();
-  await expect(main.getByRole("listitem").filter({ hasText: "Fútbol" })).toBeVisible();
+  // La guía: se cargan los pasos desde ahí, se deja uno y se retoma donde quedó.
+  const step = (title: string) => expect(main.getByRole("heading", { name: title, level: 2 })).toBeVisible();
+  await page.getByRole("link", { name: "Empezar" }).click();
+  await step("Datos del club");
+  await page.getByLabel("Correo de contacto").fill(`club-${id}@pruebas.test`);
+  await main.getByRole("button", { name: "Guardar cambios" }).click();
+  await main.getByRole("link", { name: "Siguiente" }).click();
+  await step("Sedes");
+  await page.getByLabel("Nombre de la sede").fill("Central");
+  await page.getByRole("button", { name: "Agregar sede" }).click();
+  await main.getByRole("link", { name: "Siguiente" }).click();
+  await step("Disciplinas");
+  await page.getByLabel("Fútbol", { exact: true }).check();
+  await page.getByLabel("Vóley", { exact: true }).check();
+  await page.getByLabel("Otra (opcional)").fill("Bochas");
+  await page.getByRole("button", { name: "Agregar disciplinas" }).click();
+  await expect(page.getByText("Se agregaron 3 disciplinas.")).toBeVisible();
+  await main.getByRole("link", { name: "Siguiente" }).click();
+  await step("Temporada");
+  await page.goto(`/app/${slug}/dashboard`);
+  await expect(page.getByText("Puesta en marcha: faltan 4 pasos")).toBeVisible();
+  await page.getByRole("link", { name: "Seguir donde quedó" }).click();
+  await step("Temporada");
+  await page.getByRole("button", { name: "Agregar temporada" }).click();
+  await main.getByRole("link", { name: "Siguiente" }).click();
+  await step("Tarifas");
+  await page.getByLabel("A quién se cobra").selectOption({ label: "Socios Activo" });
+  await page.getByLabel("Nombre", { exact: true }).fill("Cuota social");
+  await page.getByLabel("Importe por mes").fill("12.500");
+  await page.getByRole("button", { name: "Crear tarifa" }).click();
+  await expect(main.getByText("12.500")).toBeVisible();
+
+  // El plan elegido no incluye portería ni espacios, y admite una sede.
+  expect((await page.goto(`/app/${slug}/settings/access`))!.status()).toBe(404);
+  expect((await page.goto(`/app/${slug}/spaces`))!.status()).toBe(404);
+  await page.goto(`/app/${slug}/settings/plan`);
+  await expect(main.getByText("Esencial (ejemplo)")).toBeVisible();
+  await page.goto(`/app/${slug}/setup?step=branch`);
+  await page.getByLabel("Nombre de la sede").fill("Anexo");
+  await page.getByRole("button", { name: "Agregar sede" }).click();
+  await expect(page.getByText(/plan/i).last()).toBeVisible();
+  await expect(main.getByRole("listitem").filter({ hasText: "Anexo" })).toHaveCount(0);
 
   // Dos fichas, con aviso de duplicado y rechazo de documento repetido.
   const create = async (first: string, dni: string) => {

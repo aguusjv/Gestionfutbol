@@ -16,5 +16,8 @@ export default defineConfig({
     { name: "escritorio", use: { ...devices["Desktop Chrome"], channel }, testIgnore: /responsive/ },
     { name: "celular", use: { ...devices["Desktop Chrome"], channel, viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }, testMatch: /responsive|journey/ },
   ],
-  webServer: { command: "pnpm start", url: "http://localhost:3000/api/health", reuseExistingServer: !process.env.CI, timeout: 30_000 },
+  webServer: [
+    { command: "pnpm start", url: "http://localhost:3000/api/health", reuseExistingServer: !process.env.CI, timeout: 30_000 },
+    { command: "pnpm sim:pagos", url: "http://localhost:4010/health", reuseExistingServer: !process.env.CI, timeout: 30_000 },
+  ],
 });

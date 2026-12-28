@@ -18,8 +18,7 @@ if (!["127.0.0.1", "localhost"].includes(new URL(adminUrl).hostname)) {
 const previous = existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "";
 const password = /app_server:([0-9a-f]{48})@/.exec(previous)?.[1] ?? randomBytes(24).toString("hex");
 
-const jobsSecret = /JOBS_SECRET=([0-9a-f]{48})/.exec(previous)?.[1] ?? randomBytes(24).toString("hex");
-const backupKey = /BACKUP_KEY=([0-9a-f]{64})/.exec(previous)?.[1] ?? randomBytes(32).toString("hex");
+const kept = (name: string, bytes: number) => new RegExp(`${name}=([0-9a-f]{${bytes * 2}})`).exec(previous)?.[1] ?? randomBytes(bytes).toString("hex");
 
 const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
 // ALTER ROLE no admite parámetros; la contraseña es hexadecimal generada acá.
@@ -40,8 +39,14 @@ SUPABASE_SECRET_KEY=${status.SECRET_KEY}
 ADMIN_DATABASE_URL=${adminUrl}
 MAIL_ADAPTER=mailpit
 MAIL_URL=http://127.0.0.1:54324
-JOBS_SECRET=${jobsSecret}
-BACKUP_KEY=${backupKey}
+JOBS_SECRET=${kept("JOBS_SECRET", 24)}
+BACKUP_KEY=${kept("BACKUP_KEY", 32)}
+PAYMENTS_ADAPTER=simulated
+PAYMENTS_URL=http://localhost:4010
+PAYMENTS_CLIENT_ID=simulador
+PAYMENTS_CLIENT_SECRET=${kept("PAYMENTS_CLIENT_SECRET", 24)}
+PAYMENTS_WEBHOOK_SECRET=${kept("PAYMENTS_WEBHOOK_SECRET", 24)}
+PAYMENTS_TOKEN_KEY=${kept("PAYMENTS_TOKEN_KEY", 32)}
 TRUSTED_PROXY_HOPS=0
 `,
   { mode: 0o600 },

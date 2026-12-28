@@ -19,7 +19,7 @@ test("administración", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page, "admin@horizonte.test");
   for (const path of ["dashboard", "members", "members/new", "members/import", "families", "families/new", "sports", "sports/new", "activities", "activities?view=past", "documents",
-    "settings", "settings/catalog", "settings/records", "settings/access", "gate", "settings/users", "settings/roles", "audit"]) {
+    "settings", "settings/catalog", "settings/records", "settings/access", "gate", "settings/users", "settings/roles", "settings/plan", "audit", ...["club", "branch", "sports", "season", "fees", "team", "people"].map((s) => `setup?step=${s}`)]) {
     await check(page, `/app/horizonte/${path}`);
   }
   await page.getByRole("button", { name: "Menú" }).click();
@@ -44,7 +44,7 @@ test("administración", async ({ page }) => {
 test("finanzas", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page, "admin@horizonte.test");
-  for (const path of ["billing", "billing/run", "billing/fees", "billing/payments", "treasury", "treasury/new/expense", "treasury/new/transfer", "treasury/movements", "treasury/unidentified", "treasury/reconcile", "treasury/reports", "expenses", "expenses/new", "expenses/budgets", "expenses/events", "expenses/rules"]) {
+  for (const path of ["billing", "billing/run", "billing/fees", "billing/payments", "billing/online", "treasury", "treasury/new/expense", "treasury/new/transfer", "treasury/movements", "treasury/unidentified", "treasury/reconcile", "treasury/reports", "expenses", "expenses/new", "expenses/budgets", "expenses/events", "expenses/rules"]) {
     await check(page, `/app/horizonte/${path}`);
   }
 });
@@ -91,5 +91,5 @@ test("portal y plataforma", async ({ page }) => {
   for (const path of [child, `${child}/card`]) await check(page, path);
   await page.context().clearCookies();
   await login(page, "operador@plataforma.test");
-  for (const path of ["/platform", "/platform/status", "/security"]) await check(page, path);
+  for (const path of ["/platform", "/platform/plans", "/platform/status", "/security"]) await check(page, path);
 });

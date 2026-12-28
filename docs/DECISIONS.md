@@ -100,3 +100,16 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 94 | Los errores se guardan agrupados por hora, con clase y ruta pero sin mensaje | El mensaje puede traer datos personales | Para el detalle hay que ir al registro del servidor |
 | 95 | Alertas propias en la base, sin contratar un servicio de monitoreo | Costo cero y sin mandar datos afuera | No reemplaza un control externo de disponibilidad |
 | 96 | Si no hay respuesta del servidor se dice que no se sabe si se guardó | Decir "falló" invitaría a cargar dos veces | La persona tiene que revisar antes de repetir |
+| 97 | Un módulo apagado quita sus permisos en una sola vista (`effective_permissions`), que usan servicio, RLS y pantallas | No hay que acordarse de controlar el plan en cada función | Un permiso nuevo tiene que declarar su módulo |
+| 98 | Al bajar de plan nada se borra: lo que sobra se oculta y un límite superado sólo impide sumar | Perder datos por un cambio comercial sería inaceptable | Un club puede quedar por encima de su límite |
+| 99 | Los planes no tienen precio y el único real es "Completo" | El brief pide no inventarlos | El abono se acuerda y se cobra por fuera |
+| 100 | Mercado Pago por OAuth de cada club y Checkout Pro sobre la API de Orders | El dinero va directo a la cuenta del club y la familia carga su tarjeta en Mercado Pago | Cada club tiene que tener cuenta propia y autorizarla |
+| 101 | El adaptador habla con un simulador local en otro proceso y rechaza cualquier dirección que no sea local | Se prueban firma, red, reintentos y desorden reales sin credenciales ni dinero | Coincide con la documentación, no con el servicio: hay que repetir todo con credenciales de prueba |
+| 102 | Notificación, regreso, devolución y control periódico consultan la orden y pasan por una sola función, `apply_online_order` | Repetir o desordenar no cambia el resultado | Una consulta más por aviso |
+| 103 | El club sale de la cuenta que cobró, no de la referencia ni de la dirección | Una orden ajena no puede acreditar | Una cuenta de Mercado Pago sirve a un solo club |
+| 104 | Importe, moneda o total pagado distintos no acreditan: quedan en revisión | Es dinero ajeno; lo decide una persona | La familia espera a tesorería |
+| 105 | La cuota se cancela por el total y la comisión y las retenciones van como gastos de la misma caja | La familia no debe por lo que cobra el proveedor y la caja coincide con la cuenta | Dos movimientos más por pago |
+| 106 | Un pago en línea no se carga ni se revierte a mano | El sistema diría algo distinto de lo que pasó en la cuenta | Las devoluciones se piden desde "Pago en línea" |
+| 107 | Una devolución parcial hecha en Mercado Pago avisa y no reparte sola | No se sabe a qué cuota corresponde | Tesorería la carga y la marca revisada |
+| 108 | Las autorizaciones se guardan cifradas con una clave que no está en la base | Una copia robada no permite cobrar ni devolver | Si se pierde la clave, cada club vuelve a conectar |
+| 109 | La puesta en marcha se deduce de lo cargado y usa los mismos formularios de cada pantalla | Se retoma sin guardar un estado aparte ni duplicar reglas | Un paso queda hecho con un solo elemento cargado |

@@ -174,6 +174,8 @@ export const reversePayment = (context: Context, id: string, reason: string) =>
   withContext(context, async (tx) => {
     await assertCan(tx, "payments.manage");
     await lockPayments(tx, context);
+    const [payment] = await tx<{ method: Method }[]>`select method from app.payments where id = ${id}`;
+    if (payment?.method === "online") throw new DomainError("online_refund_only");
     const result = await tx`update app.payments set reversed_at = now(), reversed_by = ${context.userId}, reverse_reason = ${reason}
       where id = ${id} and reversed_at is null`;
     if (result.count === 0) throw new DomainError("invalid_transition");

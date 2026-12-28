@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { text, uuid } from "@/lib/fields";
 
-export const topics = { announcements: "Comunicados del club", schedule: "Cambios de entrenamientos y partidos", reservations: "Reservas de espacios", billing: "Cuotas por vencer", expenses: "Gastos para aprobar y sus respuestas" } as const;
+export const topics = { announcements: "Comunicados del club", schedule: "Cambios de entrenamientos y partidos", reservations: "Reservas de espacios", billing: "Cuotas por vencer y pagos en línea", expenses: "Gastos para aprobar y sus respuestas" } as const;
 export type Topic = keyof typeof topics;
 export const audiences = ["club", "staff", "branch", "sport", "category", "family"] as const;
 export type Audience = (typeof audiences)[number];

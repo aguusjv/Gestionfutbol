@@ -6,6 +6,7 @@ import { cache } from "react";
 import { type Context, withContext } from "./db";
 import { env } from "./env";
 import { safeNext } from "./fields";
+import type { Feature } from "@/modules/platform/schema";
 
 export async function authClient() {
   const store = await cookies();
@@ -92,6 +93,8 @@ export type ClubSession = {
   can: (permission: string) => boolean;
   /** Permisos que tiene en al menos una disciplina. El alcance exacto lo resuelve la base. */
   canSomewhere: (permission: string) => boolean;
+  /** Si el plan del club incluye el módulo. Los permisos de un módulo apagado ya vienen descontados. */
+  has: (feature: Feature) => boolean;
 };
 
 /**
@@ -104,11 +107,11 @@ export const requireClub = cache(async (slug: string): Promise<ClubSession> => {
   if (!club) notFound();
   const { correlationId } = await requestInfo();
   const context = { userId, tenantId: club.id, correlationId };
-  const rows = await withContext(context, (tx) => tx<{ key: string; scoped: boolean }[]>`
-    select app.my_permissions() as key, false as scoped union all select app.my_scoped_permissions(), true`);
-  const permissions = new Set(rows.filter((row) => !row.scoped).map((row) => row.key));
-  const somewhere = new Set(rows.map((row) => row.key));
-  return { club, context, permissions, can: (p) => permissions.has(p), canSomewhere: (p) => somewhere.has(p) };
+  const rows = await withContext(context, (tx) => tx<{ key: string; kind: "club" | "scoped" | "feature" }[]>`
+    select app.my_permissions() as key, 'club' as kind union all select app.my_scoped_permissions(), 'scoped' union all select app.my_features(), 'feature'`);
+  const keys = (...kinds: string[]) => new Set(rows.filter((row) => kinds.includes(row.kind)).map((row) => row.key));
+  const permissions = keys("club"), somewhere = keys("club", "scoped"), features = keys("feature");
+  return { club, context, permissions, can: (p) => permissions.has(p), canSomewhere: (p) => somewhere.has(p), has: (f) => features.has(f) };
 });
 
 export async function requireStaff(slug: string, permission?: string) {
@@ -130,3 +133,10 @@ export const isPlatformAdmin = cache(async () => {
     tx<{ ok: boolean }[]>`select app.is_platform_admin() as ok`);
   return rows[0]?.ok === true;
 });
+
+/** Pantallas de un módulo que el plan puede no incluir. Ordena la navegación: lo que protege los datos son los permisos. */
+export async function requireFeature(slug: string, feature: Feature) {
+  const session = await requireClub(slug);
+  if (!session.has(feature)) notFound();
+  return session;
+}

@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Ficha" };
 
 export default async function PersonPage({ params }: PageProps<"/app/[club]/members/[id]">) {
   const { club: slug, id } = await params;
-  const { club, context, can } = await requireStaff(slug, "people.read");
+  const { club, context, can, has } = await requireStaff(slug, "people.read");
   const person = await loadPerson(context, id);
   const [relations, access] = await Promise.all([listGuardianships(context, id), getPortalAccess(context, id)]);
   const base = `/app/${club.slug}/members`;
@@ -39,7 +39,7 @@ export default async function PersonPage({ params }: PageProps<"/app/[club]/memb
         {can("people.write") && (
           <div className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-2">
             <Link href={`${base}/${id}/edit`} className={buttonClass("secondary")}>Editar datos</Link>
-            {person.status === "active" && <Link href={`${base}/${id}/card`} className={buttonClass("secondary")}>Carnet</Link>}
+            {has("gate") && person.status === "active" && <Link href={`${base}/${id}/card`} className={buttonClass("secondary")}>Carnet</Link>}
             {person.status === "active" ? (
               <ConfirmAction action={setPersonStatus.bind(null, slug)} fields={{ id, status: "inactive" }} label="Dar de baja"
                 question="Deja de figurar entre las personas activas. Antes hay que cerrar su condición de socio y sus inscripciones. La ficha y su historial se conservan." confirmLabel="Dar de baja" />

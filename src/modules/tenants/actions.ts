@@ -1,10 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { type ActionState, parseForm, runAction } from "@/lib/action";
 import { uuid } from "@/lib/fields";
 import { requireStaff } from "@/lib/session";
-import { branchSchema, clubSettingsSchema, documentTypeSchema, membershipTypeSchema, seasonSchema, sportSchema } from "./schema";
+import { branchSchema, clubSettingsSchema, documentTypeSchema, membershipTypeSchema, seasonSchema, sportSchema, sportsSchema } from "./schema";
 import * as service from "./service";
 
 const refresh = (slug: string) => revalidatePath(`/app/${slug}`, "layout");
@@ -33,6 +34,24 @@ export async function addSport(slug: string, _: ActionState, form: FormData): Pr
     await service.addSport(context, parseForm(sportSchema, form));
     refresh(slug);
     return { message: "Disciplina agregada." };
+  });
+}
+
+export async function addSports(slug: string, _: ActionState, form: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { context } = await requireStaff(slug);
+    const added = await service.addSports(context, parseForm(sportsSchema, form));
+    refresh(slug);
+    return { message: added === 0 ? "Ya estaban cargadas." : added === 1 ? "Se agregó una disciplina." : `Se agregaron ${added} disciplinas.` };
+  });
+}
+
+export async function finishSetup(slug: string): Promise<ActionState> {
+  return runAction(async () => {
+    const { context } = await requireStaff(slug);
+    await service.finishSetup(context);
+    refresh(slug);
+    redirect(`/app/${slug}/dashboard`);
   });
 }
 

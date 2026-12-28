@@ -12,6 +12,14 @@ const schema = z.object({
   MAIL_URL: z.url().optional(),
   /** Habilita POST /api/jobs. Sin valor, esa ruta no existe. */
   JOBS_SECRET: z.string().min(32).optional(),
+  /** Pago en línea. "simulated" habla con un simulador local de Mercado Pago; todavía no hay un modo real. */
+  PAYMENTS_ADAPTER: z.enum(["none", "simulated"]).default("none"),
+  PAYMENTS_URL: z.url().optional(),
+  PAYMENTS_CLIENT_ID: z.string().min(1).optional(),
+  PAYMENTS_CLIENT_SECRET: z.string().min(16).optional(),
+  PAYMENTS_WEBHOOK_SECRET: z.string().min(16).optional(),
+  /** Cifra las autorizaciones de los clubes. 64 caracteres hexadecimales. */
+  PAYMENTS_TOKEN_KEY: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
 });
 

@@ -20,6 +20,14 @@ export type ClubSettingsInput = z.output<typeof clubSettingsSchema>;
 
 export const branchSchema = z.object({ name: text(2, 80, "Ingresá el nombre de la sede."), address: optionalText(200) });
 export const sportSchema = z.object({ name: text(2, 60, "Ingresá el nombre de la disciplina.") });
+/** Las sugeridas más una propia, sin repetir. */
+export const sportsSchema = z.object({
+  names: z.preprocess((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]), z.array(z.string().trim().min(2).max(60)).max(30)), other: optionalText(60),
+}).transform((v, ctx) => {
+  const all = [...new Map([...v.names, ...(v.other ? [v.other] : [])].map((n) => [n.toLowerCase(), n])).values()];
+  if (all.length === 0 || (v.other && v.other.length < 2)) { ctx.addIssue({ code: "custom", path: ["other"], message: "Marcá al menos una o escribí la que falta." }); return z.NEVER; }
+  return all;
+});
 export const membershipTypeSchema = z.object({ name: text(2, 60, "Ingresá el nombre.") });
 export const documentTypeSchema = z.object({
   name: text(2, 60, "Ingresá el nombre."), requiresExpiry: z.literal("on").optional().transform(Boolean),
