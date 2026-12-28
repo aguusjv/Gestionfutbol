@@ -19,7 +19,7 @@ Todas usan la contraseña `clubes-local-2026` y sólo existen en tu base local.
 | operador@plataforma.test | Alta y suspensión de clubes |
 | admin@horizonte.test | Administración completa de Club Horizonte |
 | secretaria@horizonte.test | Padrón, socios, familias, inscripciones, importador y legajos |
-| entrenador@horizonte.test | Sólo las categorías de Fútbol, sin fichas ni contactos |
+| entrenador@horizonte.test | Ve Fútbol, sin fichas ni contactos. Organiza la Sub-13: asistencia, partidos y convocatorias |
 | subcomision@horizonte.test | Subcomisión de vóley: pide y rinde gastos sólo de su disciplina |
 | tesoreria@horizonte.test | Cuotas, cobros, cajas, gastos, conciliación, cierres e informes |
 | porteria@horizonte.test | Consulta y registro de ingresos |

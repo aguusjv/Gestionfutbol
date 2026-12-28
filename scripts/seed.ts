@@ -141,6 +141,16 @@ await sql.begin(async (tx) => {
       values (${id("horizonte")}, ${id(p)}, ${id(cat)}, ${id(`horizonte.${sport}`)}, 'active', ${START}, ${id("h.secretaria")})`;
   }
 
+  // Darío Luna tiene a cargo la Sub-13: un entrenamiento sin asistencia, uno por venir y un partido.
+  await tx`insert into app.category_coaches (tenant_id, category_id, user_id, created_by) values (${id("horizonte")}, ${id("cat.sub13")}, ${id("h.entrenador")}, ${id("h.admin")})`;
+  const activity = (kind: "training" | "match", offset: number, time: string, place: string, opponent: string | null = null) => tx`
+    insert into app.activities (tenant_id, category_id, sport_id, kind, starts_at, ends_at, place, opponent, competition, is_home, created_by)
+    select ${id("horizonte")}, ${id("cat.sub13")}, ${id("horizonte.Fútbol")}, ${kind}, t, t + interval '90 minutes', ${place}, ${opponent}, ${opponent ? "Amistoso" : null}, ${opponent ? true : null}, ${id("h.entrenador")}
+    from (select (app.today() + ${offset}::int + ${time}::time) at time zone 'America/Argentina/Buenos_Aires' as t) x`;
+  await activity("training", -1, "18:00", "Cancha 2");
+  await activity("training", 2, "18:00", "Cancha 2");
+  await activity("match", 5, "10:30", "Cancha 1", "Deportivo Ficticio");
+
   // Tarifas del ejemplo del brief: 12.000 por familia, 9.000 y 11.000 por deporte, 10 % por hermanos.
   const fee = async (name: string, target: { type?: string; sport?: string }, amount: number, perFamily = false) => {
     const [row] = await tx<{ id: string }[]>`insert into app.fees (tenant_id, name, membership_type_id, sport_id, per_family)

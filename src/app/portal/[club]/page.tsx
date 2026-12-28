@@ -5,14 +5,17 @@ import { formatMoney } from "@/lib/money";
 import { getPortalAccount } from "@/modules/payments/service";
 import { ageOn, formatDate, today } from "@/lib/format";
 import { requireClub } from "@/lib/session";
+import { FamilyAgenda } from "@/components/family-agenda";
+import { listFamilyAgenda } from "@/modules/teams/service";
 import { listPortalPeople, type PortalPerson } from "@/modules/people/service";
 
 export const metadata: Metadata = { title: "Mi familia" };
 
 export default async function PortalHome({ params }: PageProps<"/portal/[club]">) {
   const { club, context } = await requireClub((await params).club);
-  const [people, account] = await Promise.all([listPortalPeople(context), getPortalAccount(context)]);
+  const [people, account, agenda] = await Promise.all([listPortalPeople(context), getPortalAccount(context), listFamilyAgenda(context)]);
   const next = account.charges.filter((c) => !c.voided && c.balance_minor > 0n).at(-1);
+  const coming = agenda.filter((a) => !a.is_past);
   const me = people.filter((p) => p.is_me);
   const dependents = people.filter((p) => !p.is_me);
   return (
@@ -26,6 +29,13 @@ export default async function PortalHome({ params }: PageProps<"/portal/[club]">
         </span>
         <ChevronRight size={20} aria-hidden className="shrink-0 text-muted" />
       </Link>
+      {coming.length > 0 && (
+        <div className="mb-8">
+          <h2 className="mb-2 text-xl">Lo que viene</h2>
+          <FamilyAgenda activities={coming.slice(0, 5)} showPerson />
+          {coming.length > 5 && <p className="mt-2 text-sm text-muted">Hay más en la ficha de cada persona.</p>}
+        </div>
+      )}
       <h2 className="mb-2 text-xl">Personas a cargo</h2>
       {dependents.length ? <People list={dependents} slug={club.slug} /> : (
         <p className="mb-6 text-muted">No tenés personas a cargo con vínculo verificado. Si falta alguien, avisale a la secretaría del club.</p>

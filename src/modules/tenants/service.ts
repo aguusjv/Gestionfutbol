@@ -1,6 +1,7 @@
 import "server-only";
 import { type Context, withContext } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
+import { pendingIds } from "@/modules/teams/service";
 import { assertCan } from "@/modules/identity/service";
 import type { ClubSettingsInput } from "./schema";
 
@@ -119,7 +120,7 @@ export async function setCatalogActive(context: Context, kind: CatalogKind, id: 
 export type Overview = {
   people: number | null; unverified: number | null; portal_users: number | null;
   has_contact: boolean; branches: number; sports: number; staff: number | null;
-  members: number | null; seasons: number; requests: number; documents: number; notices: number; unidentified: number; to_approve: number; to_pay: number; to_review: number; observed: number; fees: number;
+  members: number | null; seasons: number; requests: number; documents: number; notices: number; unidentified: number; to_approve: number; to_pay: number; to_review: number; observed: number; to_record: number; fees: number;
 };
 
 export const getOverview = (context: Context) =>
@@ -150,6 +151,7 @@ export const getOverview = (context: Context) =>
           and (app.can('cash.manage') or r.budget_id in (select app.budgets_with('expenses.approve')))
           and (coalesce((select allow_self_approval from app.expense_settings), false) or r.settled_by <> app.uid())) as to_review,
         (select count(*)::int from app.expense_requests r where r.status = 'observed' and r.budget_id in (select app.budgets_with('expenses.request'))) as observed,
+        (select count(*)::int from (${pendingIds(tx)}) x) as to_record,
         (select count(*)::int from app.fees where is_active) as fees,
         (select contact_email is not null or contact_phone is not null from app.tenants) as has_contact,
         (select count(*)::int from app.branches where is_active) as branches,

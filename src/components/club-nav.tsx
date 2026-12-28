@@ -1,11 +1,11 @@
 "use client";
-import { Building2, ClipboardList, HandCoins, DoorOpen, KeyRound, FileCheck, Home, IdCard, Landmark, Menu, ShieldCheck, Tags, Trophy, UserCog, Users, UsersRound, Wallet, X } from "lucide-react";
+import { Building2, CalendarDays, ClipboardList, HandCoins, DoorOpen, KeyRound, FileCheck, Home, IdCard, Landmark, Menu, ShieldCheck, Tags, Trophy, UserCog, Users, UsersRound, Wallet, X } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-const icons = { home: Home, people: Users, families: UsersRound, sports: Trophy, documents: FileCheck, records: IdCard, billing: Wallet, treasury: Landmark, expenses: HandCoins, gate: DoorOpen, access: KeyRound, club: Building2, catalog: Tags, users: UserCog, roles: ShieldCheck, audit: ClipboardList };
+const icons = { home: Home, people: Users, families: UsersRound, sports: Trophy, documents: FileCheck, agenda: CalendarDays, records: IdCard, billing: Wallet, treasury: Landmark, expenses: HandCoins, gate: DoorOpen, access: KeyRound, club: Building2, catalog: Tags, users: UserCog, roles: ShieldCheck, audit: ClipboardList };
 export type NavItem = { href: string; label: string; icon: keyof typeof icons };
 
 export function ClubNav({ items }: { items: NavItem[] }) {

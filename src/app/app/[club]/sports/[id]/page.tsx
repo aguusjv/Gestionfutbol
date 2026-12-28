@@ -4,7 +4,8 @@ import { FormField } from "@/components/action-form";
 import { ChoosePersonForm } from "@/components/choose-person-form";
 import { EnrollmentActions } from "@/components/enrollment-actions";
 import { EnrollmentBadge } from "@/components/status";
-import { Badge, buttonClass, Empty, PageHeader, Section } from "@/components/ui";
+import { TeamHeader } from "@/components/team-header";
+import { Badge, Empty, Section } from "@/components/ui";
 import { ageOn, formatDate, today } from "@/lib/format";
 import { loadOr404 } from "@/lib/load";
 import { requireStaff } from "@/lib/session";
@@ -33,9 +34,7 @@ export default async function CategoryPage({ params }: PageProps<"/app/[club]/sp
 
   return (
     <>
-      <PageHeader title={`${c.sport} ${c.name}`} back={{ href: `${base}/sports`, label: "Categorías" }}>
-        {c.can_edit && <Link href={`${base}/sports/${id}/edit`} className={buttonClass("secondary")}>Editar categoría</Link>}
-      </PageHeader>
+      <TeamHeader category={c} base={base} />
       <p className="mb-6 max-w-prose">
         {c.season}. {c.capacity === null ? "Sin límite de lugares" : `${c.taken} de ${c.capacity} lugares ocupados`}.{" "}
         {birth && `Nacidos ${birth}. `}{[c.schedule, c.branch, c.responsible && `a cargo de ${c.responsible}`].filter(Boolean).join(", ")}{" "}

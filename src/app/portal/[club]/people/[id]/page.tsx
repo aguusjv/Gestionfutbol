@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ActionForm, ConfirmAction, FormSelect, Submit } from "@/components/action-form";
 import { DocumentForm } from "@/components/document-form";
 import { DocumentList } from "@/components/document-list";
+import { FamilyAgenda } from "@/components/family-agenda";
 import { EnrollmentBadge, MembershipBadge } from "@/components/status";
 import { buttonClass, Empty, PageHeader, Section } from "@/components/ui";
 import { formatDate } from "@/lib/format";
@@ -15,6 +16,7 @@ import { loadPerson } from "@/modules/people/load";
 import { listPortalPeople } from "@/modules/people/service";
 import { requestEnrollment, withdrawRequest } from "@/modules/sports/actions";
 import { listEnrollments, listOpenCategories } from "@/modules/sports/service";
+import { getAttendanceSummary, listFamilyAgenda } from "@/modules/teams/service";
 import { listDocumentTypes } from "@/modules/tenants/service";
 
 export const metadata: Metadata = { title: "Ficha" };
@@ -24,10 +26,12 @@ export default async function PortalPersonPage({ params }: PageProps<"/portal/[c
   const { club, context } = await requireClub(slug);
   // En el portal sólo cuenta el vínculo familiar, aunque la cuenta también sea del equipo.
   if (!(await listPortalPeople(context)).some((p) => p.id === id)) notFound();
-  const [p, memberships, enrollments, open, documents, types] = await Promise.all([
+  const [p, memberships, enrollments, open, documents, types, agenda, attendance] = await Promise.all([
     loadPerson(context, id), listMemberships(context, id), listEnrollments(context, id), listOpenCategories(context, id),
-    listDocuments(context, id), listDocumentTypes(context),
+    listDocuments(context, id), listDocumentTypes(context), listFamilyAgenda(context, id), getAttendanceSummary(context, id),
   ]);
+  const coming = agenda.filter((a) => !a.is_past);
+  const past = agenda.filter((a) => a.is_past).reverse();
   const member = memberships.find((m) => m.status !== "ended");
   const rows = [
     ["Documento", p.document_number ? `${p.document_type} ${p.document_number}` : "Sin cargar"],
@@ -70,6 +74,16 @@ export default async function PortalPersonPage({ params }: PageProps<"/portal/[c
           </ActionForm>
         )}
       </Section>
+
+      {(agenda.length > 0 || attendance.length > 0) && (
+        <Section title="Agenda">
+          {coming.length > 0 ? <FamilyAgenda activities={coming} /> : <p className="text-muted">No hay nada programado para los próximos 30 días.</p>}
+          {past.length > 0 && <><h3 className="mb-2 mt-6 font-semibold">Últimas dos semanas</h3><FamilyAgenda activities={past} /></>}
+          {attendance.map((t) => (
+            <p key={`${t.sport}-${t.category}`} className="mt-4">Asistencia en {t.sport} {t.category}: fue a <strong>{t.present} de {t.present + t.absent + t.justified}</strong> entrenamientos con lista tomada{t.justified > 0 && ` (${t.justified} con justificación)`}.</p>
+          ))}
+        </Section>
+      )}
 
       <Section title="Documentación">
         <DocumentList documents={documents} slug={club.slug} canOpen empty="Todavía no hay documentación cargada." />

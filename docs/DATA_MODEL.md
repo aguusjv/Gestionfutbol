@@ -102,8 +102,21 @@ erDiagram
 - Disponible = autorizado + ajustes - aprobado sin liberar. Comprometido = aprobado - liberado - pagado. Los dan `budget_balances` y `expense_balances`.
 - Pagar es un egreso común de `cash_entries` atado al gasto. Rendir no genera movimientos.
 
-## Propuesto: P2 (E6 y E7)
-Una sola tabla de ocupación, `calendar_events`, para entrenamientos, partidos, reservas y mantenimiento. La superposición la impide la base:
+## Deportes (E6)
+```mermaid
+erDiagram
+  categories ||--o{ category_coaches : "a cargo de"
+  enrollments ||--o| player_profiles : "ficha deportiva"
+  categories ||--o{ activities : "entrenamiento o partido"
+  activities ||--o{ attendance : asistencia
+  activities ||--o{ match_players : "convocados y datos del partido"
+```
+- `my_teams()` devuelve las categorías que la cuenta puede organizar. La usan todas las políticas de escritura.
+- Una categoría no tiene dos actividades vigentes a la misma hora (`activities_slot_key`).
+- La hora se guarda como instante y se escribe en hora argentina.
+
+## Propuesto: E7
+Los espacios se suman a esta agenda. Las reservas compiten con `activities` por el mismo espacio. La superposición la impide la base:
 ```sql
 exclude using gist (tenant_id with =, resource_id with =, tstzrange(starts_at, ends_at, '[)') with &&)
   where (status in ('pending','confirmed'))

@@ -66,3 +66,11 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 60 | Un aporte es un cargo común atado al evento | Se cobra, se recibe y se revierte como cualquier cuota | Frena el ingreso en portería si vence, igual que una cuota |
 | 61 | La subcomisión ve cuánto se juntó, no quién debe | Privacidad de las familias | El detalle lo consulta con tesorería |
 | 62 | Tesorería puede pedir gastos, pero no aprobarlos | En la práctica carga servicios y facturas | Pide y paga la misma persona, con otra que aprueba en el medio |
+| 63 | Entrenamientos y partidos comparten la tabla `activities` | Es la agenda única que después compite por espacios con las reservas | Hay columnas que sólo usan los partidos |
+| 64 | Quien entrena organiza sólo las categorías que le asignaron (`category_coaches`); coordinación, toda la disciplina | Es el alcance que pide el brief (T16) | Hay que asignar a alguien antes de que pueda operar |
+| 65 | El plantel sale de las inscripciones; la ficha deportiva cuelga de la inscripción | No hay dos listas que mantener, y camiseta y posición son por temporada | No hay planteles aparte dentro de una categoría |
+| 66 | Sin marcar no es ausente: la asistencia sólo cuenta lo registrado y muestra sobre cuántas | Un porcentaje sin base clara engaña | Un entrenamiento sin lista no suma |
+| 67 | Se guarda si alguien está disponible, nunca el motivo | Evita acumular datos de salud de menores | El motivo se habla en persona |
+| 68 | La falta de documento avisa y no impide convocar; la inscripción suspendida sí impide | El sistema no decide aptitud médica | La decisión queda en quien convoca |
+| 69 | La convocatoria y el resultado llevan número de versión | Si dos personas editan a la vez, la segunda se entera en lugar de pisar | Hay que actualizar la página |
+| 70 | Con asistencia o resultado cargado no se cambia el horario ni se suspende | Lo registrado corresponde a esa fecha | Un error de fecha obliga a crear otra actividad |

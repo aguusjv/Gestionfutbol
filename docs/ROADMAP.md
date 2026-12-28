@@ -9,18 +9,19 @@ Cada entrega es un corte usable y se cierra con sus pruebas. Los tiempos son de 
 | **E3** ✓ | Tarifas, generación de cuotas, pagos, imputación, recibos, carnet y portería | T04 a T09 | Hecho |
 | **E4** ✓ | Cajas, movimientos, conciliación, cierres, informes | T19 | Hecho |
 | **E5** ✓ | Presupuestos, solicitudes, aprobaciones, pagos, rendición y aportes | T10 a T14 | Hecho |
-| **E6** | Planteles, asistencia, partidos | T16 | 1 a 2 h |
+| **E6** ✓ | Planteles, entrenamientos con asistencia, partidos | T16 | Hecho |
 | **E7** | Agenda, espacios, reservas, avisos | T15, T21 | 1 a 3 h |
 | **E8** | Segundo factor, backups, monitoreo, endurecimiento | T17, T20, T21 | 1 a 2 h, más ensayo de restauración |
 | **E9** | Mercado Pago de prueba, staging y piloto | T18 y lista previa a producción | Depende de cuentas y del club |
 
 E2 y E3 completan P0, el recorrido de la familia Acosta.
 
-## Próximo: E6
-1. Plantel de cada categoría, a partir de las inscripciones activas.
-2. Entrenamientos y asistencia desde el celular, para quien entrena sólo su disciplina.
-3. Partidos: rival, fecha, convocados y resultado.
-4. Asistencia y convocatorias visibles para la familia en el portal.
+## Próximo: E7
+1. Espacios del club: canchas, salones, horarios y costo.
+2. Entrenamientos y partidos ocupan un espacio. La base impide que dos cosas compartan lugar y hora.
+3. Reservas desde el portal y desde el club, con cancelación.
+4. Calendario por día y semana, con filtros.
+5. Avisos por correo al buzón de prueba: cambios de horario, vencimientos y gastos por aprobar.
 
 ## Decisiones del club que hacen falta
 | Para | Pregunta | Supuesto si no hay respuesta |
@@ -30,4 +31,5 @@ E2 y E3 completan P0, el recorrido de la familia Acosta.
 | E3 | Alta o baja a mitad de mes, ¿se cobra entero o proporcional? | Mes entero. La opción proporcional todavía no existe |
 | E3 | ¿Qué pasa con el acceso del tutor cuando la persona cumple 18? | Se avisa y decide el club |
 | E5 | ¿Quién aprueba los gastos y desde qué importe hacen falta dos personas? | Aprueba comisión directiva; nadie aprueba lo que pidió. Alcanza con una persona hasta que el club fije un importe en Reglas. En la demo, dos desde 500.000 |
+| E6 | ¿Quien entrena puede ver todas las categorías de su disciplina o sólo las suyas? | Ve todas las de su disciplina, sin contactos ni deuda, y organiza sólo las suyas |
 | E8 | Hosting, proveedor de correo y su costo | Nada se contrata sin autorización |

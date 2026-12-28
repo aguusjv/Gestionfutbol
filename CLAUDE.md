@@ -18,6 +18,7 @@ SaaS multiclub para clubes deportivos argentinos. Alcance y prioridades: `docs/B
 - Dinero: `bigint` en centavos, dentro de una transacción, corregido por reversión. Nunca `float`, nunca calculado en el cliente.
 - Un pago, una cuota o una imputación no se modifican: se revierten o anulan. El movimiento de caja lo escribe la base.
 - `cash_movements` sólo lo escriben disparadores. Un origen nuevo respeta `check_open_period` y se explica en la vista `app.ledger`.
+- Organizar una categoría se decide con `app.my_teams()`. Ver su plantel, con `enrollments.read`. No se guardan motivos de salud.
 - El estado de un gasto sólo cambia en `app.move_expense`. Disponible y comprometido salen de las vistas `budget_balances` y `expense_balances`, nunca se guardan.
 - Portería sólo usa las funciones `app.gate_*`; ninguna devuelve importes.
 - Permiso por disciplina: en SQL `app.sports_with(permiso)`, en servicio `assertSport`, en pantalla `canSomewhere` y `requireStaffSomewhere`. Un permiso nuevo con ese alcance se agrega a `app.my_scoped_permissions`. `can` sólo vale para permisos de todo el club.

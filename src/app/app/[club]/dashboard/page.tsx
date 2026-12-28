@@ -30,6 +30,7 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
     { count: data.to_pay, one: "gasto aprobado para pagar", many: "gastos aprobados para pagar", href: `${base}/expenses?status=approved` },
     { count: data.to_review, one: "rendición para revisar", many: "rendiciones para revisar", href: `${base}/expenses?status=settling` },
     { count: data.observed, one: "gasto para corregir", many: "gastos para corregir", href: `${base}/expenses?status=observed` },
+    { count: data.to_record, one: "actividad sin asistencia o resultado", many: "actividades sin asistencia o resultado", href: `${base}/activities?view=pending` },
   ].filter((t) => t.count > 0);
   const pending = steps.filter((s) => !s.done).length;
 
@@ -74,7 +75,10 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
         </Section>
       ) : canSomewhere("enrollments.read") ? (
         <Section title="Tus categorías">
-          <Link href={`${base}/sports`} className={buttonClass("secondary")}>Ver categorías e inscriptos</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`${base}/activities`} className={buttonClass()}>Ver la agenda</Link>
+            <Link href={`${base}/sports`} className={buttonClass("secondary")}>Ver categorías e inscriptos</Link>
+          </div>
         </Section>
       ) : canSomewhere("budgets.read") ? (
         <Section title="Gastos y presupuestos">

@@ -5,8 +5,8 @@ import { ActionForm, FormField, FormSelect, Submit } from "./action-form";
 
 type Option = { value: string; label: string };
 
-export function CategoryForm({ action, branches, category, children }: {
-  action: (state: ActionState, form: FormData) => Promise<ActionState>; branches: Option[]; category?: Category; children?: ReactNode;
+export function CategoryForm({ action, branches, documentTypes, category, children }: {
+  action: (state: ActionState, form: FormData) => Promise<ActionState>; branches: Option[]; documentTypes: Option[]; category?: Category; children?: ReactNode;
 }) {
   return (
     <ActionForm action={action} className="grid max-w-2xl items-start gap-4 sm:grid-cols-2 [&>div[aria-live]]:sm:col-span-2">
@@ -18,6 +18,8 @@ export function CategoryForm({ action, branches, category, children }: {
       <FormField label="Cupo (opcional)" name="capacity" inputMode="numeric" defaultValue={category?.capacity ?? ""} hint="Vacío: sin límite." />
       <FormField label="Horario (opcional)" name="schedule" defaultValue={category?.schedule ?? ""} maxLength={200} />
       <FormField label="Responsable (opcional)" name="responsible" defaultValue={category?.responsible ?? ""} maxLength={120} />
+      <FormSelect label="Documento para jugar (opcional)" name="matchDocumentId" defaultValue={category?.match_document_id ?? ""} placeholder="Ninguno" options={documentTypes}
+        hint="Al convocar, avisa si falta o está vencido." />
       <div className="sm:col-span-2">
         <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" name="acceptsRequests" defaultChecked={category?.accepts_requests} className="size-4 shrink-0" /> Las familias pueden pedir lugar desde el portal

@@ -107,7 +107,7 @@ describe("T16 parcial · alcance por disciplina", () => {
     const club = await createClub();
     const [mine, other] = [await club.category(), await club.category()];
     const coordinator = await club.member("coordinator", { sportId: mine.sportId });
-    const input = { seasonId: mine.seasonId, name: "Sub-17", branchId: null, bornFrom: null, bornTo: null, capacity: 5, schedule: null, responsible: null, acceptsRequests: false };
+    const input = { seasonId: mine.seasonId, name: "Sub-17", branchId: null, bornFrom: null, bornTo: null, capacity: 5, schedule: null, responsible: null, matchDocumentId: null, acceptsRequests: false };
     await sports.createCategory(coordinator.context, { ...input, sportId: mine.sportId });
     expect(await rejected(sports.createCategory(coordinator.context, { ...input, sportId: other.sportId }))).toBe("forbidden");
     expect(await rejected(sports.updateCategory(coordinator.context, other.id, { ...input, isActive: false }))).toBe("not_found");

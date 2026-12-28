@@ -18,7 +18,7 @@ test("ingreso", async ({ page }) => {
 test("administración", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page, "admin@horizonte.test");
-  for (const path of ["dashboard", "members", "members/new", "members/import", "families", "families/new", "sports", "sports/new", "documents",
+  for (const path of ["dashboard", "members", "members/new", "members/import", "families", "families/new", "sports", "sports/new", "activities", "activities?view=past", "documents",
     "settings", "settings/catalog", "settings/records", "settings/access", "gate", "settings/users", "settings/roles", "audit"]) {
     await check(page, `/app/horizonte/${path}`);
   }
@@ -38,7 +38,7 @@ test("administración", async ({ page }) => {
   await page.getByRole("link", { name: "Sub-13" }).click();
   await expect(page.getByRole("heading", { name: "Fútbol Sub-13" })).toBeVisible();
   const category = new URL(page.url()).pathname;
-  for (const path of [category, `${category}/edit`]) await check(page, path);
+  for (const path of [category, `${category}/edit`, `${category}/squad`, `${category}/schedule`, `${category}/schedule/training`, `${category}/schedule/match`]) await check(page, path);
 });
 
 test("finanzas", async ({ page }) => {

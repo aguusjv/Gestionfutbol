@@ -11,13 +11,13 @@ export async function assertSport(tx: Tx, permission: string, sportId: string) {
 export type Category = {
   id: string; name: string; season_id: string; season: string; season_open: boolean; sport_id: string; sport: string;
   branch_id: string | null; branch: string | null; born_from: string | null; born_to: string | null;
-  capacity: number | null; schedule: string | null; responsible: string | null; accepts_requests: boolean; is_active: boolean;
+  capacity: number | null; schedule: string | null; responsible: string | null; match_document_id: string | null; accepts_requests: boolean; is_active: boolean;
   taken: number; waiting: number; requested: number; can_edit: boolean; can_enroll: boolean;
 };
 
 const select = (tx: Tx) => tx`
   select c.id, c.name, c.season_id, s.name as season, s.is_active as season_open, c.sport_id, sp.name as sport,
-    c.branch_id, b.name as branch, c.born_from, c.born_to, c.capacity, c.schedule, c.responsible, c.accepts_requests, c.is_active,
+    c.branch_id, b.name as branch, c.born_from, c.born_to, c.capacity, c.schedule, c.responsible, c.match_document_id, c.accepts_requests, c.is_active,
     coalesce(u.taken, 0) as taken, coalesce(u.waiting, 0) as waiting, coalesce(u.requested, 0) as requested,
     c.sport_id in (select app.sports_with('sports.manage')) as can_edit,
     c.sport_id in (select app.sports_with('enrollments.manage')) as can_enroll
@@ -55,9 +55,9 @@ export const createCategory = (context: Context, input: CategoryInput) =>
   withContext(context, async (tx) => {
     await assertSport(tx, "sports.manage", input.sportId);
     const [row] = await tx<{ id: string }[]>`
-      insert into app.categories (tenant_id, season_id, sport_id, branch_id, name, born_from, born_to, capacity, schedule, responsible, accepts_requests)
+      insert into app.categories (tenant_id, season_id, sport_id, branch_id, name, born_from, born_to, capacity, schedule, responsible, match_document_id, accepts_requests)
       values (${context.tenantId}, ${input.seasonId}, ${input.sportId}, ${input.branchId}, ${input.name}, ${input.bornFrom},
-        ${input.bornTo}, ${input.capacity}, ${input.schedule}, ${input.responsible}, ${input.acceptsRequests}) returning id`;
+        ${input.bornTo}, ${input.capacity}, ${input.schedule}, ${input.responsible}, ${input.matchDocumentId}, ${input.acceptsRequests}) returning id`;
     await tx`select app.log_event('category.created', 'category', ${row!.id}::uuid)`;
     return row!.id;
   });
@@ -66,7 +66,7 @@ export const updateCategory = (context: Context, id: string, input: CategoryEdit
   withContext(context, async (tx) => {
     const result = await tx`update app.categories set name = ${input.name}, branch_id = ${input.branchId},
       born_from = ${input.bornFrom}, born_to = ${input.bornTo}, capacity = ${input.capacity}, schedule = ${input.schedule},
-      responsible = ${input.responsible}, accepts_requests = ${input.acceptsRequests}, is_active = ${input.isActive}
+      responsible = ${input.responsible}, match_document_id = ${input.matchDocumentId}, accepts_requests = ${input.acceptsRequests}, is_active = ${input.isActive}
       where id = ${id}`;
     if (result.count === 0) throw new DomainError("not_found");
     await tx`select app.log_event('category.updated', 'category', ${id}::uuid)`;

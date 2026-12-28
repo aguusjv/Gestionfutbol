@@ -27,6 +27,8 @@
 | Cambiar una caja ya cerrada | Control en la base, con bloqueo contra cierres simultáneos; reapertura con permiso y motivo | `treasury.test.ts`, `tesoreria.spec.ts` |
 | Gastar sin autorización o por encima del presupuesto | Los estados sólo cambian en `app.move_expense`; pago y aprobación con bloqueo; quien pide no aprueba | `expenses.test.ts`, `gastos.spec.ts` |
 | Subcomisión que mira gastos de otra disciplina o deudas de familias | RLS por disciplina; los aportes se le muestran sólo en total | `expenses.test.ts`, `gastos.spec.ts` |
+| Quien entrena y toca otra categoría | `my_teams()` en servicio y RLS | `teams.test.ts`, `planteles.spec.ts` |
+| Familia que mira asistencia o convocatoria de otros chicos | RLS por persona a cargo | `teams.test.ts` |
 | Contar dos veces un cobro | Un solo pago vigente por cobro y un solo renglón del extracto por movimiento | `treasury.test.ts` |
 | Alterar la auditoría | Disparador que rechaza cambios y borrados | `roles.test.ts` |
 

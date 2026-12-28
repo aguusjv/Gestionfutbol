@@ -20,3 +20,7 @@ export function ageOn(birthDate: string, on: string) {
   const years = Number(on.slice(0, 4)) - Number(birthDate.slice(0, 4));
   return on.slice(5) < birthDate.slice(5) ? years - 1 : years;
 }
+
+const dayName = new Intl.DateTimeFormat("es-AR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+/** "mar, 5 ene" a partir de una fecha de calendario. */
+export const formatDay = (value: string) => dayName.format(new Date(`${value}T00:00:00Z`));

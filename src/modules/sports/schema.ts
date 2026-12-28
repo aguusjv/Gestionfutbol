@@ -19,6 +19,7 @@ const categoryFields = {
     .transform((v) => v ?? null),
   schedule: optionalText(200),
   responsible: optionalText(120),
+  matchDocumentId: optionalUuid,
   acceptsRequests: checkbox,
 };
 const range = (v: { bornFrom: string | null; bornTo: string | null }) => !v.bornFrom || !v.bornTo || v.bornTo >= v.bornFrom;

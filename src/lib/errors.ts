@@ -46,6 +46,12 @@ const messages = {
   expense_in_settlement: "El gasto está en rendición o ya se rindió. Primero hay que devolver la rendición.",
   settlement_empty: "Cargá al menos un comprobante antes de rendir.",
   settlement_short: "Los comprobantes no llegan a lo pagado. Explicá la diferencia.",
+  shirt_taken: "Ese número ya lo usa otra persona del plantel.",
+  activity_exists: "La categoría ya tiene una actividad en ese horario.",
+  activity_not_started: "Todavía no llegó la fecha.",
+  activity_recorded: "Ya tiene asistencia o resultado cargado: no se puede cambiar el horario ni el lugar.",
+  player_not_eligible: "Alguien de la lista no puede participar: revisá su inscripción o su disponibilidad.",
+  stale: "Otra persona lo cambió mientras lo editabas. Actualizá la página para no pisar sus datos.",
   line_mismatch: "El movimiento elegido no coincide con el renglón del extracto.",
   payment_repeated: "Ese envío ya se usó para otro pago. Actualizá la página y volvé a cargarlo.",
   credential_invalid: "El código no es válido o fue anulado. Buscá a la persona por nombre o documento.",
@@ -83,7 +89,7 @@ export function toDomainError(error: unknown): DomainError | undefined {
     }
     const known: Record<string, ErrorCode> = {
       enrollments_open_key: "already_enrolled", memberships_open_key: "already_member",
-      family_members_current_key: "in_other_family", charges_recurring_key: "plan_changed", payments_entry_key: "invalid_transition", expense_approvals_once: "invalid_transition", bank_lines_movement_key: "invalid_transition",
+      family_members_current_key: "in_other_family", charges_recurring_key: "plan_changed", activities_slot_key: "activity_exists", payments_entry_key: "invalid_transition", expense_approvals_once: "invalid_transition", bank_lines_movement_key: "invalid_transition",
     };
     return new DomainError(known[pg.constraint_name ?? ""] ?? "duplicate");
   }

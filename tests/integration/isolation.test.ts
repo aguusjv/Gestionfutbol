@@ -11,6 +11,7 @@ import * as payments from "@/modules/payments/service";
 import * as reconcile from "@/modules/treasury/reconcile";
 import * as treasury from "@/modules/treasury/service";
 import * as sports from "@/modules/sports/service";
+import * as teams from "@/modules/teams/service";
 import * as people from "@/modules/people/service";
 import * as tenants from "@/modules/tenants/service";
 import { personSchema } from "@/modules/people/schema";
@@ -59,6 +60,17 @@ describe("T01 · aislamiento entre clubes", () => {
     const review = await treasury.closeAccount(adminB.context, closing, null);
     await treasury.closeAccount(adminB.context, closing, "preview" in review ? review.preview.signature : null);
     await reconcile.importStatement(adminB.context, bank!.id, "b.csv", new TextEncoder().encode("Fecha;Importe\n02/01/2026;10"));
+    // Planteles, entrenamiento con asistencia y partido.
+    const coachB = await b.member("coach", { sportId: category.sportId });
+    const enrollment = (await teams.getTeam(adminB.context, category.id)).players[0]!;
+    await teams.setCoach(adminB.context, category.id, coachB.id, true);
+    await teams.saveProfile(coachB.context, { enrollmentId: enrollment.enrollment_id, shirtNumber: 1, position: null, secondPosition: null, available: true });
+    const slot = { date: today(), minutes: 60, place: null, notes: null };
+    const [trainingId, matchId] = [crypto.randomUUID(), crypto.randomUUID()];
+    await teams.createTrainings(coachB.context, category.id, { ...slot, id: trainingId, time: "10:00", days: [] });
+    await teams.saveAttendance(coachB.context, trainingId, [{ personId: personB, status: "present" }]);
+    await teams.createMatch(coachB.context, category.id, { ...slot, id: matchId, time: "12:00", opponent: "Rival", competition: null, side: "home" });
+    await teams.saveCallUp(coachB.context, matchId, 1, [{ personId: personB, role: "starter" }]);
     // Presupuestos: pide administración y aprueba la comisión, porque nadie aprueba lo propio.
     const [budgetId, expenseId] = [crypto.randomUUID(), crypto.randomUUID()];
     await expenses.updateExpenseSettings(adminB.context, { secondFrom: null, allowSelf: false });
