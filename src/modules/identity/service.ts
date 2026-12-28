@@ -181,10 +181,15 @@ const requires: Record<string, string> = {
   "people.export": "people.read", "guardians.manage": "people.read", "portal.manage": "people.read",
   "people.import": "people.read", "members.manage": "people.read", "families.manage": "people.read",
   "enrollments.manage": "enrollments.read", "documents.manage": "documents.read", "documents.files": "documents.read",
+  "charges.read": "people.read", "charges.manage": "charges.read", "payments.manage": "charges.read", "fees.manage": "charges.read",
+  "cash.read": "charges.read", "gate.override": "gate.use",
 };
 
 export async function setRolePermissions(context: Context, roleId: string, requested: string[]) {
-  const permissions = [...new Set(requested.flatMap((key) => (requires[key] ? [key, requires[key]] : [key])))];
+  const all = new Set(requested);
+  // Un Set recorre también lo que se agrega: alcanza para los requisitos encadenados.
+  for (const key of all) if (requires[key]) all.add(requires[key]);
+  const permissions = [...all];
   await withContext(context, async (tx) => {
     const [row] = await tx<{ ok: boolean }[]>`select app.can_edit_role(${roleId}) as ok`;
     if (!row?.ok) throw new DomainError("forbidden");

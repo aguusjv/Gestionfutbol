@@ -12,7 +12,7 @@ export type ActionState = {
   /** Dato para mostrar una sola vez, como un enlace de invitación. */
   link?: string;
   /** El servidor pide confirmar antes de seguir (por ejemplo, posible duplicado). */
-  confirm?: { label: string; items: string[] };
+  confirm?: { label: string; items: string[]; value?: string };
 };
 
 export function parseForm<S extends z.ZodType>(schema: S, form: FormData): z.output<S> {

@@ -2,7 +2,8 @@ import "server-only";
 import postgres from "postgres";
 import { env } from "./env";
 
-export type Tx = postgres.TransactionSql;
+type Types = { bigint: bigint; date: string };
+export type Tx = postgres.TransactionSql<Types>;
 
 /** Quién hace la operación y en qué club. Sale de la sesión verificada, nunca del cliente. */
 export type Context = {
@@ -11,7 +12,7 @@ export type Context = {
   correlationId?: string;
 };
 
-const globalForDb = globalThis as unknown as { sql?: postgres.Sql };
+const globalForDb = globalThis as unknown as { sql?: postgres.Sql<Types> };
 
 function client() {
   globalForDb.sql ??= postgres(env().DATABASE_URL, {
@@ -21,7 +22,11 @@ function client() {
     prepare: false,
     onnotice: () => {},
     // Las fechas de calendario (date) quedan como "AAAA-MM-DD", sin zona horaria.
-    types: { date: { to: 1082, from: [1082], serialize: (v: string) => v, parse: (v: string) => v } },
+    types: {
+      // Importes en centavos: bigint de punta a punta.
+      bigint: { to: 20, from: [20], serialize: (v: bigint) => v.toString(), parse: (v: string) => BigInt(v) },
+      date: { to: 1082, from: [1082], serialize: (v: string) => v, parse: (v: string) => v },
+    },
     connection: { application_name: "gestion-clubes", statement_timeout: 15_000 },
   });
   return globalForDb.sql;

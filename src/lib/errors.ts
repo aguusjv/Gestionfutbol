@@ -30,6 +30,12 @@ const messages = {
   payer_not_member: "Quien paga tiene que integrar el grupo. Elegí primero a otra persona.",
   file_invalid: "No pudimos leer el archivo.",
   import_changed: "La importación ya terminó o cambió. Volvé a abrirla.",
+  over_allocated: "El saldo cambió mientras cargabas el pago. Actualizá la página y revisá.",
+  plan_changed: "Los datos cambiaron desde la vista previa. Revisala de nuevo antes de generar.",
+  cash_account_closed: "Esa caja está desactivada. Elegí otra.",
+  payment_repeated: "Ese envío ya se usó para otro pago. Actualizá la página y volvé a cargarlo.",
+  credential_invalid: "El código no es válido o fue anulado. Buscá a la persona por nombre o documento.",
+  gate_denied: "La persona ya no figura habilitada. Volvé a consultarla.",
   reason_required: "Indicá el motivo.",
   unexpected: "Algo falló de nuestro lado. Probá de nuevo en un momento.",
 } as const;
@@ -63,7 +69,7 @@ export function toDomainError(error: unknown): DomainError | undefined {
     }
     const known: Record<string, ErrorCode> = {
       enrollments_open_key: "already_enrolled", memberships_open_key: "already_member",
-      family_members_current_key: "in_other_family",
+      family_members_current_key: "in_other_family", charges_recurring_key: "plan_changed",
     };
     return new DomainError(known[pg.constraint_name ?? ""] ?? "duplicate");
   }

@@ -1,13 +1,18 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { withContext } from "@/lib/db";
 import { assignRole, inviteStaff, revokeUser } from "@/modules/identity/service";
+import * as billing from "@/modules/billing/service";
 import * as documents from "@/modules/documents/service";
 import * as imports from "@/modules/imports/service";
+import * as gate from "@/modules/gate/service";
 import * as members from "@/modules/members/service";
+import * as payments from "@/modules/payments/service";
 import * as sports from "@/modules/sports/service";
 import * as people from "@/modules/people/service";
 import * as tenants from "@/modules/tenants/service";
 import { personSchema } from "@/modules/people/schema";
+import { today } from "@/lib/format";
+import { periodOf } from "@/lib/period";
 import { admin, createClub } from "./fixtures";
 
 type TestClub = Awaited<ReturnType<typeof createClub>>;
@@ -22,6 +27,9 @@ describe("T01 · aislamiento entre clubes", () => {
     [adminA, adminB] = await Promise.all([a.member("admin"), b.member("admin")]);
     personB = await b.person("Reservada", "DelClubB");
     await tenants.addSport(adminB.context, { name: "Hockey" });
+    await tenants.addBranch(adminB.context, { name: "Sede B", address: null });
+    await b.family();
+    await inviteStaff(adminB.context, { email: "b@pruebas.test", roleId: await b.roleId("coach"), sportId: null, branchId: null });
     const category = await b.category();
     const typeId = await b.typeId("membership_types", "Activo");
     await members.createMembership(adminB.context, { personId: personB, typeId, startsOn: "2026-01-01", memberNumber: null });
@@ -30,6 +38,19 @@ describe("T01 · aislamiento entre clubes", () => {
     const documentTypeId = await b.typeId("document_types", "Documento de identidad");
     await documents.uploadDocument(adminB.context, { personId: personB, typeId: documentTypeId, issuedOn: null, expiresOn: null }, null);
     await imports.startImport(adminB.context, "b.csv", new TextEncoder().encode("Apellido;Nombre\nReservada;Fila"));
+    // Una fila en cada tabla de cuotas, pagos y portería.
+    await billing.createFee(adminB.context, { name: "Cuota", target: { kind: "membership", id: typeId }, amount: 1000n, validFrom: "2026-01-01", perFamily: false });
+    await billing.createBenefit(adminB.context, { personId: personB, familyId: null, scope: "all", percentBp: 1000, amount: null, validFrom: "2026-01-01", validTo: null, reason: "Beca" });
+    const period = periodOf(today());
+    await billing.generateRun(adminB.context, period, (await billing.previewRun(adminB.context, period)).signature);
+    const [cash] = await payments.listCashAccounts(adminB.context);
+    const payment = { payerId: personB, amount: 900n, method: "cash" as const, cashAccountId: cash!.id, paidOn: today(), reference: null, key: crypto.randomUUID(), chargeIds: [] };
+    const plan = await payments.registerPayment(adminB.context, payment, null);
+    await payments.registerPayment(adminB.context, payment, "plan" in plan ? plan.plan.signature : null);
+    await admin()`insert into app.payment_notices (tenant_id, person_id, amount_minor, paid_on, created_by) values (${b.id}, ${personB}, 100, ${today()}, ${adminB.id})`;
+    await gate.createException(adminB.context, { personId: personB, validUntil: today(), reason: "Prueba" });
+    await gate.getCredential(adminB.context, personB);
+    await gate.registerAccess(adminB.context, personB, "search", true);
   });
 
   it("el administrador de A no lee ni modifica una persona de B por ID", async () => {
@@ -50,7 +71,13 @@ describe("T01 · aislamiento entre clubes", () => {
     const tables = await admin()<{ name: string }[]>`
       select c.table_name as name from information_schema.columns c
       where c.table_schema = 'app' and c.column_name = 'tenant_id'`;
+    const empty: string[] = [];
     expect(tables.length).toBeGreaterThan(10);
+    for (const { name } of tables.filter((t) => t.name !== "member_counters")) {
+      const [row] = await admin()<{ n: number }[]>`select count(*)::int as n from ${admin()(`app.${name}`)} where tenant_id = ${b.id}`;
+      if (row!.n === 0) empty.push(name);
+    }
+    expect(empty, "tablas sin datos de B: la prueba no diría nada").toEqual([]);
     const contexts = [adminA.context, { userId: adminA.id, tenantId: b.id }, { userId: null, tenantId: b.id }, { userId: null, tenantId: null }];
     for (const context of contexts) {
       for (const { name } of tables) {

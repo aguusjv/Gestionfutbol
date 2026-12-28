@@ -6,15 +6,9 @@ import { DomainError } from "@/lib/errors";
 import { uuid } from "@/lib/fields";
 import { requireClub, requireStaff } from "@/lib/session";
 import { rateLimit } from "@/modules/identity/service";
-import { documentSchema, MAX_FILE, rejectSchema } from "./schema";
+import { documentSchema, rejectSchema } from "./schema";
+import { readFile } from "./files";
 import * as service from "./service";
-
-async function readFile(form: FormData) {
-  const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return null;
-  if (file.size > MAX_FILE) throw new DomainError("invalid_input", { fields: { file: "El archivo supera los 4 MB." } });
-  return new Uint8Array(await file.arrayBuffer());
-}
 
 export async function uploadDocument(slug: string, _: ActionState, form: FormData): Promise<ActionState> {
   return runAction(async () => {

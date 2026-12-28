@@ -3,25 +3,26 @@ import { createClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
 
 /**
- * Depósito privado de legajos. Usa la clave secreta porque el depósito no tiene
+ * Depósitos privados de archivos. Usa la clave secreta porque el depósito no tiene
  * políticas: quien llama ya tiene que haber autorizado sobre la fila del documento.
  */
-const bucket = () =>
+export type Bucket = "legajos" | "comprobantes";
+const open = (bucket: Bucket) =>
   createClient(env().SUPABASE_URL, env().SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
-    .storage.from("legajos");
+    .storage.from(bucket);
 
-export async function putFile(path: string, body: Uint8Array, contentType: string) {
-  const { error } = await bucket().upload(path, body, { contentType, upsert: false });
+export async function putFile(bucket: Bucket, path: string, body: Uint8Array, contentType: string) {
+  const { error } = await open(bucket).upload(path, body, { contentType, upsert: false });
   if (error) throw error;
 }
 
-export async function removeFile(path: string) {
-  await bucket().remove([path]);
+export async function removeFile(bucket: Bucket, path: string) {
+  await open(bucket).remove([path]);
 }
 
 /** Enlace temporal que fuerza la descarga: el navegador nunca ejecuta el archivo. */
-export async function signFile(path: string, fileName: string, seconds = 60) {
-  const { data, error } = await bucket().createSignedUrl(path, seconds, { download: fileName });
+export async function signFile(bucket: Bucket, path: string, fileName: string, seconds = 60) {
+  const { data, error } = await open(bucket).createSignedUrl(path, seconds, { download: fileName });
   if (error) throw error;
   return data.signedUrl;
 }

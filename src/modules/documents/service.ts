@@ -2,7 +2,8 @@ import "server-only";
 import { type Context, withContext } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
 import { assertCan } from "@/modules/identity/service";
-import { type DocumentInput, extensionOf, type FileMime, MAX_FILE, sniff } from "./schema";
+import { type DocumentInput, extensionOf, type FileMime } from "./schema";
+import { checkFile } from "./files";
 import { putFile, removeFile, signFile } from "./storage";
 
 export type PersonDocument = {
@@ -33,10 +34,7 @@ export const listPendingDocuments = (context: Context) =>
 export async function uploadDocument(context: Context, input: DocumentInput, file: Uint8Array | null) {
   let mime: FileMime | null = null;
   if (file) {
-    const fail = (message: string) => new DomainError("invalid_input", { fields: { file: message } });
-    if (file.byteLength > MAX_FILE) throw fail("El archivo supera los 4 MB.");
-    mime = sniff(file);
-    if (!mime) throw fail("Subí un PDF, JPG o PNG.");
+    mime = checkFile(file);
   }
   const id = crypto.randomUUID();
   const path = file ? `${context.tenantId}/${id}` : null;
@@ -56,12 +54,12 @@ export async function uploadDocument(context: Context, input: DocumentInput, fil
       await tx`select app.log_event('document.uploaded', 'person_document', ${id}::uuid)`;
       // Último paso: si el depósito falla, la fila no queda.
       if (file && path && mime) {
-        await putFile(path, file, mime);
+        await putFile("legajos", path, file, mime);
         stored = true;
       }
     });
   } catch (error) {
-    if (stored && path) await removeFile(path);
+    if (stored && path) await removeFile("legajos", path);
     throw error;
   }
   return id;
@@ -87,5 +85,5 @@ export async function openDocument(context: Context, id: string, seconds = 60) {
     await tx`select app.log_event('document.opened', 'person_document', ${id}::uuid)`;
     return row;
   });
-  return signFile(doc.file_path, `documento-${id.slice(0, 8)}.${extensionOf(doc.file_mime)}`, seconds);
+  return signFile("legajos", doc.file_path, `documento-${id.slice(0, 8)}.${extensionOf(doc.file_mime)}`, seconds);
 }

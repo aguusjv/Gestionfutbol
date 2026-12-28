@@ -46,7 +46,7 @@ export function ActionForm({ action, children, className, resetOnSuccess, succes
             <div className="rounded-md bg-warn-soft px-3 py-3 text-sm text-warn">
               <p className="font-semibold">{state.message}</p>
               <ul className="my-2 list-disc pl-5">{state.confirm.items.map((item) => <li key={item}>{item}</li>)}</ul>
-              <button type="submit" name="confirmed" value="yes" className={buttonClass("secondary")}>{state.confirm.label}</button>
+              <button type="submit" name="confirmed" value={state.confirm.value ?? "yes"} className={buttonClass("secondary")}>{state.confirm.label}</button>
             </div>
           )}
         </div>
