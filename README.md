@@ -1,0 +1,34 @@
+# Gestión Clubes
+
+Plataforma web para administrar clubes deportivos. Nombre provisional.
+
+## Puesta en marcha local
+Requisitos: Node 22.12 o superior, pnpm 10 y Docker en ejecución.
+
+```bash
+pnpm install
+pnpm local:setup  # Supabase local + .env.local + datos ficticios
+pnpm dev       # http://localhost:3000
+```
+
+## Cuentas locales
+Todas usan la contraseña `clubes-local-2026` y sólo existen en tu base local.
+
+| Cuenta | Para ver |
+|---|---|
+| operador@plataforma.test | Alta y suspensión de clubes |
+| admin@horizonte.test | Administración completa de Club Horizonte |
+| secretaria@horizonte.test | Padrón, tutores e invitaciones al portal |
+| tesoreria@, directiva@, entrenador@, porteria@horizonte.test | Alcance de cada rol |
+| acosta@familias.test | Portal de Carolina Acosta (Mateo y Lucía) |
+| admin@parque.test, rios@familias.test | Club del Parque, independiente |
+
+## Pruebas
+```bash
+pnpm lint && pnpm typecheck && pnpm test
+pnpm test:integration
+pnpm build && pnpm exec playwright install chromium && pnpm test:e2e
+```
+
+## Documentación
+[Estado](docs/STATUS.md) · [Etapas](docs/ROADMAP.md) · [Producto](docs/PRODUCT.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Modelo de datos](docs/DATA_MODEL.md) · [Seguridad](docs/SECURITY.md) · [Decisiones](docs/DECISIONS.md) · [Brief](docs/BRIEF.md)

@@ -1,0 +1,115 @@
+/** Datos ficticios y deterministas para desarrollo. Nunca corre contra una base remota. */
+import { createHash } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import postgres from "postgres";
+
+process.loadEnvFile(".env.local");
+const adminUrl = process.env.ADMIN_DATABASE_URL!;
+for (const url of [adminUrl, process.env.SUPABASE_URL!]) {
+  if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) throw new Error("El seed sólo corre en local.");
+}
+
+/** Contraseña pública de desarrollo; estas cuentas sólo existen en el Supabase local. */
+const PASSWORD = "clubes-local-2026";
+const id = (name: string) => {
+  const h = createHash("md5").update(`gestion-clubes:${name}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20)}`;
+};
+
+const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
+const auth = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+}).auth.admin;
+
+const [existing] = await sql`select count(*)::int as n from app.users`;
+if (existing!.n > 0) {
+  console.log("La base ya tiene datos. Usá `pnpm db:reset` para empezar de cero.");
+  await sql.end();
+  process.exit(0);
+}
+
+const users = [
+  { key: "operador", email: "operador@plataforma.test", name: "Operador Plataforma" },
+  { key: "h.admin", email: "admin@horizonte.test", name: "Graciela Ponce" },
+  { key: "h.secretaria", email: "secretaria@horizonte.test", name: "Néstor Villalba" },
+  { key: "h.tesoreria", email: "tesoreria@horizonte.test", name: "Alicia Ferreyra" },
+  { key: "h.directiva", email: "directiva@horizonte.test", name: "Rubén Sosa" },
+  { key: "h.entrenador", email: "entrenador@horizonte.test", name: "Darío Luna" },
+  { key: "h.porteria", email: "porteria@horizonte.test", name: "Miriam Paz" },
+  { key: "h.acosta", email: "acosta@familias.test", name: "Carolina Acosta" },
+  { key: "p.admin", email: "admin@parque.test", name: "Hugo Benítez" },
+  { key: "p.rios", email: "rios@familias.test", name: "Marta Ríos" },
+];
+for (const user of users) {
+  const { error } = await auth.createUser({ id: id(user.key), email: user.email, password: PASSWORD, email_confirm: true });
+  if (error && error.code !== "email_exists") throw error;
+  await sql`insert into app.users (id, email, full_name) values (${id(user.key)}, ${user.email}, ${user.name})`;
+}
+
+await sql.begin(async (tx) => {
+  await tx`insert into app.platform_admins (user_id) values (${id("operador")})`;
+
+  const clubs = [
+    { key: "horizonte", name: "Club Horizonte", primary: "#1d4e6b", secondary: "#f0b323", crest: "stripes", sports: ["Fútbol", "Vóley"], branch: "Sede central", admin: "h.admin" },
+    { key: "parque", name: "Club del Parque", primary: "#8c2f39", secondary: "#f4f1ea", crest: "sash", sports: ["Fútbol", "Hockey"], branch: "Predio norte", admin: "p.admin" },
+  ];
+  for (const c of clubs) {
+    await tx`insert into app.tenants (id, name, slug, primary_color, secondary_color, crest_pattern, contact_email)
+      values (${id(c.key)}, ${c.name}, ${c.key}, ${c.primary}, ${c.secondary}, ${c.crest}, ${`hola@${c.key}.test`})`;
+    await tx`select app.create_default_roles(${id(c.key)}::uuid)`;
+    await tx`insert into app.branches (id, tenant_id, name) values (${id(`${c.key}.sede`)}, ${id(c.key)}, ${c.branch})`;
+    for (const s of c.sports) await tx`insert into app.sports (id, tenant_id, name) values (${id(`${c.key}.${s}`)}, ${id(c.key)}, ${s})`;
+  }
+
+  const staff: [string, string, string, string | null][] = [
+    ["horizonte", "h.admin", "admin", null],
+    ["horizonte", "h.secretaria", "secretary", null],
+    ["horizonte", "h.tesoreria", "treasurer", null],
+    ["horizonte", "h.directiva", "board", null],
+    ["horizonte", "h.entrenador", "coach", "Fútbol"],
+    ["horizonte", "h.porteria", "gatekeeper", null],
+    ["parque", "p.admin", "admin", null],
+  ];
+  for (const [club, user, role, sport] of staff) {
+    await tx`insert into app.tenant_users (tenant_id, user_id) values (${id(club)}, ${id(user)})`;
+    await tx`insert into app.role_assignments (tenant_id, user_id, role_id, sport_id)
+      select ${id(club)}, ${id(user)}, r.id, ${sport ? id(`${club}.${sport}`) : null}::uuid
+      from app.roles r where r.tenant_id = ${id(club)} and r.template_key = ${role}`;
+  }
+
+  const person = async (club: string, key: string, first: string, last: string, dni: string | null, birth: string | null, status = "active") => {
+    await tx`insert into app.people (id, tenant_id, first_name, last_name, document_type, document_number, birth_date, status)
+      values (${id(key)}, ${id(club)}, ${first}, ${last}, ${dni ? "DNI" : null}, ${dni}, ${birth}, ${status})`;
+  };
+  await person("horizonte", "carolina", "Carolina", "Acosta", "30111222", "1984-05-14");
+  await person("horizonte", "mateo", "Mateo", "Acosta", "53111222", "2014-03-09");
+  await person("horizonte", "lucia", "Lucía", "Acosta", "51111222", "2012-08-21");
+  await person("horizonte", "bruno", "Bruno", "Medina", "54222333", "2015-11-02");
+  await person("parque", "marta", "Marta", "Ríos", "28111222", "1980-01-30");
+  await person("parque", "tomas", "Tomás", "Ríos", "52333444", "2013-06-17");
+
+  const firsts = ["Ana", "Julián", "Rocío", "Emilio", "Sofía", "Lautaro", "Elena", "Facundo", "Noelia", "Ignacio"];
+  const lasts = ["Barrios", "Cabrera", "Domínguez", "Escobar", "Figueroa", "Giménez"];
+  for (let i = 0; i < 60; i++) {
+    await person("horizonte", `h.persona.${i}`, firsts[i % 10]!, lasts[Math.floor(i / 10)]!, String(33000000 + i * 1371),
+      `${1975 + ((i * 7) % 40)}-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 27) + 1).padStart(2, "0")}`, i % 9 === 0 ? "inactive" : "active");
+  }
+
+  const link = async (club: string, user: string, p: string) => {
+    await tx`insert into app.tenant_users (tenant_id, user_id) values (${id(club)}, ${id(user)})`;
+    await tx`insert into app.person_user_links (tenant_id, person_id, user_id) values (${id(club)}, ${id(p)}, ${id(user)})`;
+  };
+  await link("horizonte", "h.acosta", "carolina");
+  await link("parque", "p.rios", "marta");
+
+  const guardian = (club: string, g: string, d: string, by: string) => tx`
+    insert into app.guardianships (tenant_id, guardian_id, dependent_id, relationship, starts_on, verified_at, verified_by, created_by)
+    values (${id(club)}, ${id(g)}, ${id(d)}, 'madre', '2026-01-01', now(), ${id(by)}, ${id(by)})`;
+  await guardian("horizonte", "carolina", "mateo", "h.secretaria");
+  await guardian("horizonte", "carolina", "lucia", "h.secretaria");
+  await guardian("parque", "marta", "tomas", "p.admin");
+});
+await sql.end();
+
+console.log(`Seed listo. Contraseña de todas las cuentas locales: ${PASSWORD}`);
+for (const user of users) console.log(`  ${user.email.padEnd(30)} ${user.name}`);

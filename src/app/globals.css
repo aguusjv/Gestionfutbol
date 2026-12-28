@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-ink: #16201c;
+  --color-muted: #54625c;
+  --color-line: #d5dcd8;
+  --color-field: #7d8a84;
+  --color-ground: #f3f5f4;
+  --color-surface: #ffffff;
+  --color-ok: #17633f;
+  --color-ok-soft: #dff1e7;
+  --color-warn: #7a4a00;
+  --color-warn-soft: #fbecc9;
+  --color-danger: #a32020;
+  --color-danger-soft: #fbe3e1;
+  --radius-md: 0.375rem;
+}
+
+/* inline: se resuelven donde se usan, porque cada club redefine --brand en su layout. */
+@theme inline {
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-brand-text: var(--brand-text);
+  --color-brand-2: var(--brand-2);
+}
+
+:root {
+  --brand: #1f5c46;
+  --on-brand: #ffffff;
+  --brand-text: #1f5c46;
+  --brand-2: #f2c14e;
+}
+
+@layer base {
+  body {
+    @apply bg-ground text-ink antialiased;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  /* Titulares angostos y firmes, como los números de una camiseta. */
+  h1, h2, h3 {
+    font-stretch: 84%;
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  .on-brand :focus-visible { outline-color: var(--on-brand); }
+  button:not(:disabled), summary { cursor: pointer; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

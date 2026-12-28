@@ -1,0 +1,102 @@
+import "server-only";
+import { type Context, withContext } from "@/lib/db";
+import { DomainError } from "@/lib/errors";
+import { assertCan } from "@/modules/identity/service";
+import type { ClubSettingsInput } from "./schema";
+
+export type ClubSettings = {
+  name: string; slug: string; contact_email: string | null; contact_phone: string | null;
+  primary_color: string; secondary_color: string; crest_pattern: string;
+};
+
+export const getSettings = (context: Context) =>
+  withContext(context, async (tx) => {
+    const [row] = await tx<ClubSettings[]>`
+      select name, slug, contact_email, contact_phone, primary_color, secondary_color, crest_pattern from app.tenants`;
+    if (!row) throw new DomainError("not_found");
+    return row;
+  });
+
+export async function updateSettings(context: Context, input: ClubSettingsInput) {
+  await withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    await tx`update app.tenants set name = ${input.name}, contact_email = ${input.contactEmail},
+      contact_phone = ${input.contactPhone}, primary_color = ${input.primaryColor},
+      secondary_color = ${input.secondaryColor}, crest_pattern = ${input.crestPattern}
+      where id = ${context.tenantId}`;
+    await tx`select app.log_event('settings.updated', 'tenant', ${context.tenantId}::uuid)`;
+  });
+}
+
+export type CatalogItem = { id: string; name: string; address?: string | null; is_active: boolean };
+
+export const listBranches = (context: Context) =>
+  withContext(context, (tx) => tx<CatalogItem[]>`
+    select id, name, address, is_active from app.branches order by is_active desc, name`);
+
+export const listSports = (context: Context) =>
+  withContext(context, (tx) => tx<CatalogItem[]>`
+    select id, name, is_active from app.sports order by is_active desc, name`);
+
+export async function addBranch(context: Context, input: { name: string; address: string | null }) {
+  await withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    const [row] = await tx<{ id: string }[]>`insert into app.branches (tenant_id, name, address)
+      values (${context.tenantId}, ${input.name}, ${input.address}) returning id`;
+    await tx`select app.log_event('branch.created', 'branch', ${row!.id}::uuid)`;
+  });
+}
+
+export async function addSport(context: Context, input: { name: string }) {
+  await withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    const [row] = await tx<{ id: string }[]>`insert into app.sports (tenant_id, name)
+      values (${context.tenantId}, ${input.name}) returning id`;
+    await tx`select app.log_event('sport.created', 'sport', ${row!.id}::uuid)`;
+  });
+}
+
+/** Se desactivan, no se borran: el historial sigue apuntando a ellas. */
+export async function setCatalogActive(context: Context, kind: "branch" | "sport", id: string, active: boolean) {
+  await withContext(context, async (tx) => {
+    await assertCan(tx, "settings.manage");
+    const table = kind === "branch" ? tx`app.branches` : tx`app.sports`;
+    const result = await tx`update ${table} set is_active = ${active} where id = ${id}`;
+    if (result.count === 0) throw new DomainError("not_found");
+    await tx`select app.log_event(${`${kind}.${active ? "activated" : "deactivated"}`}, ${kind}, ${id}::uuid)`;
+  });
+}
+
+export type Overview = {
+  people: number | null; unverified: number | null; portal_users: number | null;
+  has_contact: boolean; branches: number; sports: number; staff: number | null;
+};
+
+export const getOverview = (context: Context) =>
+  withContext(context, async (tx) => {
+    const [row] = await tx<Overview[]>`
+      select
+        case when app.can('people.read') then (select count(*)::int from app.people where status = 'active') end as people,
+        case when app.can('people.read') then
+          (select count(*)::int from app.guardianships where verified_at is null and revoked_at is null) end as unverified,
+        case when app.can('people.read') then
+          (select count(*)::int from app.person_user_links where revoked_at is null) end as portal_users,
+        (select contact_email is not null or contact_phone is not null from app.tenants) as has_contact,
+        (select count(*)::int from app.branches where is_active) as branches,
+        (select count(*)::int from app.sports where is_active) as sports,
+        case when app.can('users.read') then
+          (select count(distinct ra.user_id)::int from app.role_assignments ra
+           join app.tenant_users tu on tu.user_id = ra.user_id and tu.tenant_id = ra.tenant_id and tu.status = 'active') end as staff`;
+    return row!;
+  });
+
+export type AuditRow = { id: string; action: string; actor: string | null; reason: string | null; created_at: Date };
+
+export const listAudit = (context: Context, page: number, size = 50) =>
+  withContext(context, async (tx) => {
+    await assertCan(tx, "audit.read");
+    return tx<AuditRow[]>`
+      select e.id, e.action, u.full_name as actor, e.reason, e.created_at
+      from app.audit_events e left join app.users u on u.id = e.actor_user_id
+      order by e.created_at desc, e.id limit ${size + 1} offset ${(page - 1) * size}`;
+  });

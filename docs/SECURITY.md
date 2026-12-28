@@ -1,0 +1,31 @@
+# Seguridad y privacidad
+
+## Barreras vigentes
+| Amenaza | Defensa | Prueba |
+|---|---|---|
+| Acceso a otro club por ID o slug | Pertenencia en servidor, RLS, FKs compuestas | `isolation.*` |
+| Tutor que mira a otro menor | Sólo tutorías verificadas, vigentes y no revocadas | `guardians.test.ts` |
+| Olvidar un permiso en el código | RLS niega por defecto; `app_server` no puede saltearla | `database.test.ts` |
+| Escalar privilegios | Nadie cambia su acceso ni un rol propio; rol administrador bloqueado | `roles.test.ts` |
+| Club sin administrador | Disparador que serializa bajas simultáneas | `roles.test.ts` |
+| Robo de invitación | Token de 256 bits guardado con hash, un uso, 7 días, atado al correo | `invitations.test.ts` |
+| Operador curioso | Sin funciones que devuelvan personas; no puede integrar un club | `invitations.test.ts` |
+| Fuerza bruta | 10 ingresos por correo cada 15 minutos | `isolation.spec.ts` |
+| XSS y robo de sesión | CSP con nonce, cookie httpOnly y SameSite=Lax | `isolation.spec.ts` |
+| CSRF | Control de origen de las acciones de Next.js y SameSite | Del framework, sin prueba propia |
+| Fórmulas en CSV | Apóstrofo delante de `= + - @` | `lib.test.ts` |
+| Alterar la auditoría | Disparador que rechaza cambios y borrados | `roles.test.ts` |
+
+La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` no se expone por la API de Supabase.
+
+## Riesgos aceptados y pendientes
+1. **Correo no comprobado al aceptar una invitación.** Quien tiene el enlace crea la cuenta con ese correo. Se corrige al enviar las invitaciones por correo. Obligatorio antes del piloto.
+2. **Sin segundo factor.** Obligatorio para cuentas privilegiadas antes de producción.
+3. **Un JWT robado vale hasta 1 hora** aunque se cierre la sesión. Quitar el acceso al club, en cambio, rige en el pedido siguiente.
+4. **Bloqueo por intentos:** alguien puede bloquear 15 minutos el ingreso de un correo ajeno. Se revisa con captcha antes del piloto.
+5. **IP real:** configurar `TRUSTED_PROXY_HOPS` según el hosting. Con 0 no se limita por IP.
+6. **Acceso de soporte** temporal, con motivo y registro: no existe todavía; el operador no tiene ninguna vía.
+7. **Retención y borrado** de datos personales: falta definir la política con asesoría legal.
+
+## Antes de datos reales
+Segundo factor, invitaciones por correo, backup restaurado con tiempos medidos, revisión de permisos, alertas, política de privacidad y retención revisadas por un profesional, y contrato con el club. Este documento no certifica cumplimiento normativo.

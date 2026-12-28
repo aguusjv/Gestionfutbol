@@ -1,0 +1,30 @@
+# Gestión Clubes
+
+SaaS multiclub para clubes deportivos argentinos. Alcance y prioridades: `docs/BRIEF.md`. Estado real: `docs/STATUS.md`. Entregas: `docs/ROADMAP.md`.
+
+## Comandos
+- `pnpm local:setup`: levanta Supabase local (Docker), crea `.env.local` y carga el seed.
+- `pnpm dev`: aplicación en http://localhost:3000. Correos locales en http://127.0.0.1:54324.
+- `pnpm db:reset`: recrea la base desde las migraciones y vuelve a cargar el seed. Borra los datos locales.
+- `pnpm lint && pnpm typecheck && pnpm test`: controles rápidos.
+- `pnpm test:integration`: servicios contra Postgres real. `pnpm build && pnpm test:e2e`: navegador (`PW_CHANNEL=chrome` usa el Chrome instalado).
+
+## Límites de seguridad
+- Toda consulta pasa por `withContext` (`src/lib/db.ts`). El usuario sale de la sesión verificada y el club de `requireClub`; nunca de un dato del cliente.
+- Tabla nueva: `tenant_id`, `unique (tenant_id, id)`, FKs compuestas, RLS con políticas propias y permisos mínimos por columna para `app_server`.
+- Función nueva: `set search_path = ''` y revocar EXECUTE a PUBLIC. `tests/integration/database.test.ts` lo controla.
+- El permiso se comprueba en el servicio (`assertCan`) y también en RLS. Ocultar un botón no cuenta.
+- La clave secreta de Supabase sólo se usa en `src/modules/identity/admin.ts`.
+- Dinero: `bigint` en centavos, dentro de una transacción, corregido por reversión. Nunca `float`, nunca calculado en el cliente.
+- Nada de datos personales, tokens ni documentos en logs o auditoría. Seed siempre ficticio.
+- Crear recursos pagos, desplegar o usar datos reales requiere autorización de Agustín.
+
+## Convenciones
+- Código en inglés; interfaz, mensajes y documentación en español rioplatense.
+- `src/modules/<dominio>/`: `schema.ts` (Zod), `service.ts` (reglas y SQL), `actions.ts` (acciones de servidor, sin reglas).
+- Una acción auditada nueva suma su texto en `src/modules/tenants/audit-labels.ts`.
+- Una migración ya publicada no se edita: se agrega otra.
+- Antes de usar una API de Next.js, consultar `node_modules/next/dist/docs/`.
+
+## Terminado significa
+Flujo real y persistente, autorizado en servidor y base, auditado, usable a 360 px y con teclado, con pruebas positivas, negativas y de concurrencia si aplica; lint, tipos y build limpios; `docs/STATUS.md` y `docs/DECISIONS.md` al día. Lo que no se probó, se dice.

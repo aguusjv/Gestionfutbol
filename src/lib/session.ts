@@ -1,0 +1,93 @@
+import "server-only";
+import { createServerClient } from "@supabase/ssr";
+import { cookies, headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+import { type Context, withContext } from "./db";
+import { env } from "./env";
+
+export async function authClient() {
+  const store = await cookies();
+  return createServerClient(env().SUPABASE_URL, env().SUPABASE_PUBLISHABLE_KEY, {
+    cookieOptions: { httpOnly: true, sameSite: "lax", secure: env().APP_URL.startsWith("https:"), path: "/" },
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (items) => {
+        try {
+          for (const { name, value, options } of items) store.set(name, value, options);
+        } catch {
+          // Un Server Component no puede escribir cookies; ya las renovó proxy.ts.
+        }
+      },
+    },
+  });
+}
+
+export async function requestInfo() {
+  const list = await headers();
+  const hops = env().TRUSTED_PROXY_HOPS;
+  const forwarded = (list.get("x-forwarded-for") ?? "").split(",").map((part) => part.trim());
+  // Sólo se cree lo que agregó un proxy propio; el resto lo escribe el cliente.
+  const ip = hops > 0 ? (forwarded.at(-hops) ?? "unknown") : "direct";
+  return { ip, correlationId: list.get("x-correlation-id") ?? undefined };
+}
+
+/** Cuenta autenticada según un JWT con firma verificada, o null. */
+export const getAccount = cache(async () => {
+  const supabase = await authClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims.sub) return null;
+  return { userId: data.claims.sub, email: String(data.claims.email ?? "") };
+});
+
+export const requireAccount = cache(async () => {
+  const account = await getAccount();
+  if (!account) redirect("/login");
+  return account;
+});
+
+export type Club = {
+  id: string; name: string; slug: string;
+  primary_color: string; secondary_color: string; crest_pattern: string;
+  is_staff: boolean; has_portal: boolean;
+};
+
+export const getMyClubs = cache(async () => {
+  const { userId } = await requireAccount();
+  return withContext({ userId, tenantId: null }, (tx) => tx<Club[]>`select * from app.my_clubs()`);
+});
+
+export type ClubSession = {
+  club: Club;
+  context: Context & { userId: string; tenantId: string };
+  permissions: ReadonlySet<string>;
+  can: (permission: string) => boolean;
+};
+
+/**
+ * Resuelve el club del slug entre los autorizados de la cuenta. Un club ajeno,
+ * suspendido o inexistente devuelve el mismo 404.
+ */
+export const requireClub = cache(async (slug: string): Promise<ClubSession> => {
+  const { userId } = await requireAccount();
+  const club = (await getMyClubs()).find((item) => item.slug === slug);
+  if (!club) notFound();
+  const { correlationId } = await requestInfo();
+  const context = { userId, tenantId: club.id, correlationId };
+  const rows = await withContext(context, (tx) => tx<{ key: string }[]>`select app.my_permissions() as key`);
+  const permissions = new Set(rows.map((row) => row.key));
+  return { club, context, permissions, can: (permission) => permissions.has(permission) };
+});
+
+export async function requireStaff(slug: string, permission?: string) {
+  const session = await requireClub(slug);
+  if (!session.club.is_staff || (permission && !session.can(permission))) notFound();
+  return session;
+}
+
+export const isPlatformAdmin = cache(async () => {
+  const { userId } = await requireAccount();
+  const rows = await withContext({ userId, tenantId: null }, (tx) =>
+    tx<{ ok: boolean }[]>`select app.is_platform_admin() as ok`);
+  return rows[0]?.ok === true;
+});
