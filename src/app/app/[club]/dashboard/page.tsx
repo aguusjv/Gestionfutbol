@@ -8,7 +8,7 @@ import { getOverview } from "@/modules/tenants/service";
 export const metadata: Metadata = { title: "Inicio" };
 
 export default async function Dashboard({ params }: PageProps<"/app/[club]/dashboard">) {
-  const { club, context, can } = await requireStaff((await params).club);
+  const { club, context, can, canSomewhere } = await requireStaff((await params).club);
   const data = await getOverview(context);
   const base = `/app/${club.slug}`;
 
@@ -16,9 +16,14 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
     { done: data.has_contact, label: "Cargar los datos de contacto", href: `${base}/settings` },
     { done: data.branches > 0, label: "Agregar la primera sede", href: `${base}/settings/catalog` },
     { done: data.sports > 0, label: "Agregar las disciplinas", href: `${base}/settings/catalog` },
+    { done: data.seasons > 0, label: "Crear la temporada", href: `${base}/settings/catalog` },
     { done: (data.staff ?? 0) > 1, label: "Invitar a otra persona del equipo", href: `${base}/settings/users` },
-    { done: (data.people ?? 0) > 0, label: "Cargar la primera persona del padrón", href: `${base}/members/new` },
+    { done: (data.people ?? 0) > 0, label: "Importar el padrón o cargar la primera persona", href: `${base}/members/import` },
   ] : [];
+  const tasks = [
+    { count: data.requests, one: "pedido de inscripción para responder", many: "pedidos de inscripción para responder", href: `${base}/sports` },
+    { count: data.documents, one: "documento para revisar", many: "documentos para revisar", href: `${base}/documents` },
+  ].filter((t) => t.count > 0);
   const pending = steps.filter((s) => !s.done).length;
 
   return (
@@ -41,13 +46,28 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
         </Section>
       )}
 
+      {tasks.length > 0 && (
+        <Section title="Para resolver">
+          <ul>
+            {tasks.map((t) => (
+              <li key={t.href}><Link href={t.href} className="inline-flex min-h-11 items-center font-semibold text-brand-text underline underline-offset-4">{t.count} {t.count === 1 ? t.one : t.many}</Link></li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
       {data.people !== null ? (
         <Section title="Padrón">
-          <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
+          <dl className="grid gap-x-8 gap-y-4 grid-cols-2 sm:grid-cols-4">
             <Figure label="Personas activas" value={data.people} href={`${base}/members?status=active`} />
+            <Figure label="Socios activos" value={data.members ?? 0} />
             <Figure label="Con acceso al portal" value={data.portal_users ?? 0} />
             <Figure label="Tutorías sin verificar" value={data.unverified ?? 0} />
           </dl>
+        </Section>
+      ) : canSomewhere("enrollments.read") ? (
+        <Section title="Tus categorías">
+          <Link href={`${base}/sports`} className={buttonClass("secondary")}>Ver categorías e inscriptos</Link>
         </Section>
       ) : (
         <Empty title="Tu rol todavía no tiene tareas en el sistema.">

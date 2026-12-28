@@ -18,8 +18,9 @@ Todas usan la contraseña `clubes-local-2026` y sólo existen en tu base local.
 |---|---|
 | operador@plataforma.test | Alta y suspensión de clubes |
 | admin@horizonte.test | Administración completa de Club Horizonte |
-| secretaria@horizonte.test | Padrón, tutores e invitaciones al portal |
-| tesoreria@, directiva@, entrenador@, porteria@horizonte.test | Alcance de cada rol |
+| secretaria@horizonte.test | Padrón, socios, familias, inscripciones, importador y legajos |
+| entrenador@horizonte.test | Sólo las categorías de Fútbol, sin fichas ni contactos |
+| tesoreria@, directiva@, porteria@horizonte.test | Alcance de cada rol |
 | acosta@familias.test | Portal de Carolina Acosta (Mateo y Lucía) |
 | admin@parque.test, rios@familias.test | Club del Parque, independiente |
 

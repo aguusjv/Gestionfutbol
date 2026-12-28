@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, ConfirmAction, FormField, Submit } from "@/components/action-form";
 import { GuardianForm } from "@/components/guardian-form";
-import { Badge, buttonClass, Empty, PageHeader, Section } from "@/components/ui";
+import { Badge, buttonClass, Empty, Section } from "@/components/ui";
 import { ageOn, formatDate, formatDateTime, today } from "@/lib/format";
 import { requireStaff } from "@/lib/session";
 import { invitePortal, revokeInvitation } from "@/modules/identity/actions";
@@ -27,10 +27,6 @@ export default async function PersonPage({ params }: PageProps<"/app/[club]/memb
 
   return (
     <>
-      <PageHeader title={`${person.last_name}, ${person.first_name}`} back={{ href: base, label: "Personas" }}>
-        {can("people.write") && <Link href={`${base}/${id}/edit`} className={buttonClass("secondary")}>Editar datos</Link>}
-      </PageHeader>
-
       <Section title="Datos">
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
           <Datum label="Estado">{person.status === "active" ? <Badge tone="ok">Activa</Badge> : <Badge>Inactiva</Badge>}</Datum>
@@ -41,10 +37,11 @@ export default async function PersonPage({ params }: PageProps<"/app/[club]/memb
           <Datum label="Domicilio">{person.address ?? "Sin cargar"}</Datum>
         </dl>
         {can("people.write") && (
-          <div className="mt-4">
+          <div className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-2">
+            <Link href={`${base}/${id}/edit`} className={buttonClass("secondary")}>Editar datos</Link>
             {person.status === "active" ? (
               <ConfirmAction action={setPersonStatus.bind(null, slug)} fields={{ id, status: "inactive" }} label="Dar de baja"
-                question="Deja de figurar entre las personas activas. La ficha y su historial se conservan." confirmLabel="Dar de baja" />
+                question="Deja de figurar entre las personas activas. Antes hay que cerrar su condición de socio y sus inscripciones. La ficha y su historial se conservan." confirmLabel="Dar de baja" />
             ) : (
               <ActionForm action={setPersonStatus.bind(null, slug)}>
                 <input type="hidden" name="id" value={id} /><input type="hidden" name="status" value="active" />

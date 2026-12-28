@@ -16,8 +16,10 @@ test("ingreso", async ({ page }) => {
 });
 
 test("administración", async ({ page }) => {
+  test.setTimeout(120_000);
   await login(page, "admin@horizonte.test");
-  for (const path of ["dashboard", "members", "members/new", "settings", "settings/catalog", "settings/users", "settings/roles", "audit"]) {
+  for (const path of ["dashboard", "members", "members/new", "members/import", "families", "families/new", "sports", "sports/new", "documents",
+    "settings", "settings/catalog", "settings/records", "settings/users", "settings/roles", "audit"]) {
     await check(page, `/app/horizonte/${path}`);
   }
   await page.getByRole("button", { name: "Menú" }).click();
@@ -26,12 +28,38 @@ test("administración", async ({ page }) => {
   await page.goto("/app/horizonte/members?q=acosta");
   await page.getByRole("link", { name: "Acosta, Mateo" }).click();
   await expect(page.getByRole("heading", { name: "Acosta, Mateo" })).toBeVisible();
+  const person = new URL(page.url()).pathname;
+  for (const path of [person, `${person}/edit`, `${person}/club`, `${person}/documents`]) await check(page, path);
+  await page.goto("/app/horizonte/families");
+  await page.getByRole("link", { name: "Familia Acosta" }).click();
+  await expect(page.getByRole("heading", { name: "Familia Acosta" })).toBeVisible();
   await check(page, new URL(page.url()).pathname);
+  await page.goto("/app/horizonte/sports");
+  await page.getByRole("link", { name: "Sub-13" }).click();
+  await expect(page.getByRole("heading", { name: "Fútbol Sub-13" })).toBeVisible();
+  const category = new URL(page.url()).pathname;
+  for (const path of [category, `${category}/edit`]) await check(page, path);
+});
+
+test("importación", async ({ page }) => {
+  await login(page, "admin@horizonte.test");
+  await page.goto("/app/horizonte/members/import");
+  await page.getByLabel("Planilla").setInputFiles({ name: "padron-de-prueba.csv", mimeType: "text/csv",
+    buffer: Buffer.from("Apellido;Nombre;DNI\nAcosta;Mateo;53111222\nNueva;Persona;58123456\nMal;Dato;1\n") });
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Ver qué va a pasar" }).click();
+  await expect(page.getByRole("button", { name: "Importar 1 persona" })).toBeVisible();
+  await check(page, new URL(page.url()).pathname);
+  await page.getByRole("button", { name: "Descartar esta planilla" }).click();
+  await expect(page.getByText("Descartada").first()).toBeVisible();
 });
 
 test("portal y plataforma", async ({ page }) => {
   await login(page, "acosta@familias.test");
   await check(page, "/portal/horizonte");
+  await page.getByRole("link", { name: /Mateo Acosta/ }).click();
+  await expect(page.getByRole("heading", { name: "Mateo Acosta" })).toBeVisible();
+  await check(page, new URL(page.url()).pathname);
   await page.context().clearCookies();
   await login(page, "operador@plataforma.test");
   await check(page, "/platform");

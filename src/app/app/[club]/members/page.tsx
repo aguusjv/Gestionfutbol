@@ -25,6 +25,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
         {can("people.export") && result.total > 0 && (
           <a href={`/api/clubs/${club.slug}/members/export?${link({})}`} download className={buttonClass("secondary")}>Descargar CSV</a>
         )}
+        {can("people.import") && <Link href={`${base}/import`} className={buttonClass("secondary")}>Importar planilla</Link>}
         {can("people.write") && <Link href={`${base}/new`} className={buttonClass()}>Nueva persona</Link>}
       </PageHeader>
 
@@ -37,7 +38,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
 
       {result.total === 0 ? (
         filtered ? <Empty title="Nadie coincide con esa búsqueda."><Link href={base} className="text-brand-text underline">Ver todas las personas</Link></Empty>
-          : <Empty title="El padrón está vacío.">{can("people.write") ? "Creá la primera persona para empezar." : "Secretaría todavía no cargó personas."}</Empty>
+          : <Empty title="El padrón está vacío.">{can("people.write") ? "Importá tu planilla o creá la primera persona para empezar." : "Secretaría todavía no cargó personas."}</Empty>
       ) : (
         <>
           <p className="mb-2 text-sm text-muted">{result.total.toLocaleString("es-AR")} {result.total === 1 ? "persona" : "personas"}</p>

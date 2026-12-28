@@ -26,7 +26,7 @@ erDiagram
 ```
 Globales y protegidas: `users`, `platform_admins`, `permissions`, `role_templates`, `role_template_permissions`, `rate_limits`.
 
-## Propuesto: P0 (E2 y E3)
+## Construido (E2)
 ```mermaid
 erDiagram
   people ||--o{ memberships : "es socia"
@@ -36,6 +36,19 @@ erDiagram
   seasons ||--o{ categories : ""
   categories ||--o{ enrollments : inscribe
   people ||--o{ enrollments : ""
+  membership_types ||--o{ memberships : clasifica
+  people ||--o{ status_history : "cambia de estado"
+  document_types ||--o{ person_documents : clasifica
+  people ||--o{ person_documents : presenta
+  import_batches ||--o{ import_rows : contiene
+```
+- El cupo se controla en el disparador `check_enrollment`, que bloquea la categoría antes de contar.
+- `status_history` la escribe la base en cada cambio y no admite modificaciones.
+- Un número de socio queda atado a una persona por una restricción de exclusión.
+
+## Propuesto: E3
+```mermaid
+erDiagram
   fee_plans ||--o{ fee_plan_versions : versiona
   billing_runs ||--o{ charges : genera
   people ||--o{ charges : debe
@@ -48,22 +61,6 @@ erDiagram
 ```
 
 ```sql
--- Cupo: se bloquea la fila de la categoría antes de contar las inscripciones activas.
-create table app.enrollments (
-  id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null,
-  person_id uuid not null,
-  category_id uuid not null,
-  status text not null check (status in ('requested','active','waitlisted','suspended','finished','cancelled')),
-  starts_on date not null,
-  ends_on date check (ends_on >= starts_on),
-  unique (tenant_id, id),
-  foreign key (tenant_id, person_id) references app.people (tenant_id, id),
-  foreign key (tenant_id, category_id) references app.categories (tenant_id, id)
-);
-create unique index on app.enrollments (tenant_id, person_id, category_id)
-  where status in ('requested','active','waitlisted','suspended');
-
 create table app.charges (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,

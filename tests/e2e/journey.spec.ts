@@ -26,7 +26,7 @@ test("alta de un club: operador, administradora, padrón, tutora y revocación",
   await page.getByLabel("Creá una contraseña").fill(PASSWORD);
   await page.getByRole("button", { name: "Crear cuenta y entrar" }).click();
   await expect(page).toHaveURL(new RegExp(`/app/${slug}/dashboard`));
-  await expect(page.getByText("Puesta en marcha: faltan 5 pasos")).toBeVisible();
+  await expect(page.getByText("Puesta en marcha: faltan 6 pasos")).toBeVisible();
 
   await page.goto(`/app/${slug}/settings/catalog`);
   await page.getByLabel("Nombre de la disciplina").fill("Fútbol");

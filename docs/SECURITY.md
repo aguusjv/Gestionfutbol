@@ -14,6 +14,11 @@
 | XSS y robo de sesión | CSP con nonce, cookie httpOnly y SameSite=Lax | `isolation.spec.ts` |
 | CSRF | Control de origen de las acciones de Next.js y SameSite | Del framework, sin prueba propia |
 | Fórmulas en CSV | Apóstrofo delante de `= + - @` | `lib.test.ts` |
+| Legajo ajeno | Depósito privado sin políticas, autorización por fila, enlace de 60 segundos, apertura auditada | `documents.test.ts`, `padron.spec.ts` |
+| Archivo disfrazado o planilla que explota en memoria | Tipo por contenido, 4 MB por legajo, 2 MB y 5.000 filas por planilla, tamaño descomprimido controlado | `documents.test.ts`, `imports.test.ts` |
+| Sobrecupo por altas simultáneas | Categoría bloqueada en la base | `enrollments.test.ts` |
+| Familia que aprueba su propio pedido | Políticas separadas para pedir y para gestionar | `enrollments.test.ts` |
+| Entrenador que mira otra disciplina | Permisos con alcance en RLS y función de lista sin contactos | `enrollments.test.ts`, `padron.spec.ts` |
 | Alterar la auditoría | Disparador que rechaza cambios y borrados | `roles.test.ts` |
 
 La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` no se expone por la API de Supabase.
@@ -26,6 +31,8 @@ La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` 
 5. **IP real:** configurar `TRUSTED_PROXY_HOPS` según el hosting. Con 0 no se limita por IP.
 6. **Acceso de soporte** temporal, con motivo y registro: no existe todavía; el operador no tiene ninguna vía.
 7. **Retención y borrado** de datos personales: falta definir la política con asesoría legal.
+8. **Los archivos no pasan por un antivirus.** Se limita el tipo y se fuerza la descarga. Hace falta un análisis antes de recibir archivos reales.
+9. **El permiso de ver legajos es para todos los tipos.** Si el club carga aptos médicos, conviene separar ese permiso antes del piloto.
 
 ## Antes de datos reales
 Segundo factor, invitaciones por correo, backup restaurado con tiempos medidos, revisión de permisos, alertas, política de privacidad y retención revisadas por un profesional, y contrato con el club. Este documento no certifica cumplimiento normativo.

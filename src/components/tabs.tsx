@@ -7,7 +7,7 @@ export function Tabs({ label, items }: { label: string; items: { href: string; l
   const pathname = usePathname();
   return (
     <nav aria-label={label} className="-mt-2 mb-6 overflow-x-auto border-b border-line">
-      <ul className="flex gap-6">
+      <ul className="flex gap-3 sm:gap-6">
         {items.map(({ href, label: text }) => (
           <li key={href}>
             <Link href={href} aria-current={pathname === href ? "page" : undefined}

@@ -4,7 +4,7 @@ import { env } from "@/lib/env";
 import { DomainError } from "@/lib/errors";
 
 /**
- * Único uso de la clave secreta: crear la cuenta de una persona con invitación
+ * Usa la clave secreta para crear la cuenta de una persona con invitación
  * vigente. El registro público está deshabilitado en Supabase Auth.
  */
 export async function createInvitedAccount(email: string, password: string) {

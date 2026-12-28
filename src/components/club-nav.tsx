@@ -1,11 +1,11 @@
 "use client";
-import { Building2, ClipboardList, Home, Menu, ShieldCheck, Tags, Users, UserCog, X } from "lucide-react";
+import { Building2, ClipboardList, FileCheck, Home, IdCard, Menu, ShieldCheck, Tags, Trophy, UserCog, Users, UsersRound, X } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-const icons = { home: Home, people: Users, club: Building2, catalog: Tags, users: UserCog, roles: ShieldCheck, audit: ClipboardList };
+const icons = { home: Home, people: Users, families: UsersRound, sports: Trophy, documents: FileCheck, records: IdCard, club: Building2, catalog: Tags, users: UserCog, roles: ShieldCheck, audit: ClipboardList };
 export type NavItem = { href: string; label: string; icon: keyof typeof icons };
 
 export function ClubNav({ items }: { items: NavItem[] }) {

@@ -14,8 +14,11 @@ SaaS multiclub para clubes deportivos argentinos. Alcance y prioridades: `docs/B
 - Tabla nueva: `tenant_id`, `unique (tenant_id, id)`, FKs compuestas, RLS con políticas propias y permisos mínimos por columna para `app_server`.
 - Función nueva: `set search_path = ''` y revocar EXECUTE a PUBLIC. `tests/integration/database.test.ts` lo controla.
 - El permiso se comprueba en el servicio (`assertCan`) y también en RLS. Ocultar un botón no cuenta.
-- La clave secreta de Supabase sólo se usa en `src/modules/identity/admin.ts`.
+- La clave secreta de Supabase sólo se usa en `src/modules/identity/admin.ts` y `src/modules/documents/storage.ts`.
 - Dinero: `bigint` en centavos, dentro de una transacción, corregido por reversión. Nunca `float`, nunca calculado en el cliente.
+- Permiso por disciplina: en SQL `app.sports_with(permiso)`, en servicio `assertSport`, en pantalla `canSomewhere`. `can` sólo vale para permisos de todo el club.
+- Dos políticas permisivas sobre la misma operación se suman, también en WITH CHECK: cada una tiene que ser segura sola.
+- Un archivo se guarda sólo en el depósito privado y se entrega por `openDocument`, que autoriza y registra.
 - Nada de datos personales, tokens ni documentos en logs o auditoría. Seed siempre ficticio.
 - Crear recursos pagos, desplegar o usar datos reales requiere autorización de Agustín.
 

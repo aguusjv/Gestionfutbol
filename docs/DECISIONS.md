@@ -20,3 +20,15 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 14 | 404 para lo ajeno en páginas; 403 en la API sólo dentro del propio club | No revela qué clubes o personas existen | — |
 | 15 | Sin pantallas de carga (`loading.tsx`) | Next.js respondería 200 antes de poder dar un 404 | Los botones muestran su estado; se revisa con pantallas lentas |
 | 16 | TypeScript 6 y ESLint 9 | `eslint-config-next` y sus complementos no admiten todavía TypeScript 7 | Actualizar cuando lo hagan |
+| 17 | El cupo lo decide la base, con la fila de la categoría bloqueada | Dos inscripciones simultáneas no pueden tomar el mismo lugar | Las altas de una misma categoría van de a una |
+| 18 | Una inscripción suspendida conserva su lugar | Suspender no debería hacer perder la vacante | Para liberar el lugar hay que finalizarla |
+| 19 | Desde la lista de espera se avanza a mano | El orden de llegada no siempre es el criterio del club | La lista muestra primero a quien llegó antes |
+| 20 | El número de socio pertenece a la persona para siempre | Evita que un reingreso reciba el número de otro | Los números de las bajas no se reciclan |
+| 21 | El grupo familiar no da acceso a datos | Pagar por alguien no es lo mismo que tenerlo a cargo | Se cargan por separado |
+| 22 | El importador sólo crea; nunca modifica fichas | Una planilla vieja no debe pisar datos corregidos | Las diferencias se avisan y se corrigen a mano |
+| 23 | El importador vuelve a evaluar al confirmar y crea sólo lo que mostró como nuevo | Entre la vista previa y la confirmación el padrón puede cambiar | Puede crear menos de lo anunciado; el resultado lo informa |
+| 24 | De la planilla importada queda qué pasó con cada fila, no sus datos | Menos copias de datos personales | Para revisar un dato hay que volver al archivo original |
+| 25 | Los legajos se entregan con un enlace de 60 segundos y descarga forzada | El depósito no es público y el navegador nunca ejecuta el archivo | Quien recibe el enlace puede usarlo durante ese minuto |
+| 26 | El tipo de archivo se reconoce por su contenido | El nombre y lo que declara el navegador se pueden falsear | Sólo PDF, JPG y PNG |
+| 27 | El entrenador ve la lista de su categoría por una función que no trae contactos ni documento | Menor exposición de datos de menores | Los contactos se piden a secretaría |
+| 28 | El CI corre en todas las ramas | Se detectan fallas antes de unir a `main` | Más minutos de GitHub Actions |

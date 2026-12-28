@@ -1,15 +1,7 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { cache } from "react";
 import type { Context } from "@/lib/db";
-import { toDomainError } from "@/lib/errors";
+import { loadOr404 } from "@/lib/load";
 import { getPerson } from "./service";
 
-/** Ficha o 404: un ID ajeno se ve igual que uno inexistente. */
-export async function loadPerson(context: Context, id: string) {
-  try {
-    return await getPerson(context, id);
-  } catch (error) {
-    if (toDomainError(error)) notFound();
-    throw error;
-  }
-}
+export const loadPerson = cache((context: Context, id: string) => loadOr404(id, (valid) => getPerson(context, valid)));
