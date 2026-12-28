@@ -151,6 +151,8 @@ test("la familia informa una transferencia y tesorería la confirma", async ({ p
   await portal.getByLabel("Nombre y apellido").fill("Madre Cuotas");
   await portal.getByLabel("Creá una contraseña").fill(PASSWORD);
   await portal.getByRole("button", { name: "Crear cuenta y entrar" }).click();
+  // Recargar antes de que termine el alta la cancelaría.
+  await portal.waitForURL(/\/portal\/horizonte$/);
 
   await asUser(page, "tesoreria@horizonte.test");
   await page.goto(`/app/horizonte/members/${f.madre}/account`);
