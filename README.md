@@ -13,11 +13,11 @@ pnpm jobs --watch  # en otra terminal: correos al buzón de prueba, http://127.0
 ```
 
 ## Cuentas locales
-Todas usan la contraseña `clubes-local-2026` y sólo existen en tu base local.
+Todas usan la contraseña `clubes-local-2026` y sólo existen en tu base local. Si la cuenta pide un código, corré `pnpm code`: muestra el que vale en ese momento.
 
 | Cuenta | Para ver |
 |---|---|
-| operador@plataforma.test | Alta y suspensión de clubes |
+| operador@plataforma.test | Alta y suspensión de clubes, y estado del sistema |
 | admin@horizonte.test | Administración completa de Club Horizonte |
 | secretaria@horizonte.test | Padrón, socios, familias, inscripciones, importador y legajos, reservas, espacios y comunicados |
 | entrenador@horizonte.test | Ve Fútbol, sin fichas ni contactos. Organiza la Sub-13: asistencia, partidos y convocatorias |
@@ -35,5 +35,11 @@ pnpm test:integration
 pnpm build && pnpm exec playwright install chromium && pnpm test:e2e
 ```
 
+## Copias
+```bash
+pnpm backup         # copia cifrada en backups/
+pnpm backup:check   # la restaura en un servidor aislado y compara
+```
+
 ## Documentación
-[Estado](docs/STATUS.md) · [Etapas](docs/ROADMAP.md) · [Producto](docs/PRODUCT.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Modelo de datos](docs/DATA_MODEL.md) · [Seguridad](docs/SECURITY.md) · [Decisiones](docs/DECISIONS.md) · [Brief](docs/BRIEF.md)
+[Estado](docs/STATUS.md) · [Etapas](docs/ROADMAP.md) · [Producto](docs/PRODUCT.md) · [Arquitectura](docs/ARCHITECTURE.md) · [Modelo de datos](docs/DATA_MODEL.md) · [Seguridad](docs/SECURITY.md) · [Operación](docs/OPERATIONS.md) · [Decisiones](docs/DECISIONS.md) · [Brief](docs/BRIEF.md)

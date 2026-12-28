@@ -1,10 +1,13 @@
 # Estado
 
-Al 28/12/2026. Entrega actual: **E7 terminada en local**. No hay ambiente publicado, ni datos reales, ni servicios contratados.
+Al 28/12/2026. Entrega actual: **E8 terminada en local**. No hay ambiente publicado, ni datos reales, ni servicios contratados.
 
 | Área | Estado | Detalle |
 |---|---|---|
 | Ingreso, cierre y recuperación de contraseña | Funcional | El correo sólo sale al buzón local (Mailpit) |
+| Segundo factor con aplicación de códigos | Funcional | Obligatorio para administración, secretaría, tesorería, comisión, auditoría y plataforma. Con códigos de respaldo |
+| Copias cifradas y ensayo de restauración | Parcial | Funcionan en local, a mano. Faltan el servicio contratado y programarlas |
+| Registro de errores, estado del sistema y alertas | Parcial | Funcionan en local. El correo de alerta sale al buzón de prueba. Falta un control externo |
 | Clubes, invitaciones, roles y permisos | Funcional | El enlace de invitación se copia y se envía a mano |
 | Datos, colores, escudo, sedes, disciplinas, temporadas | Funcional | Escudo generado; no se puede subir un logo propio |
 | Personas y tutores | Funcional | Sin foto de la persona |
@@ -50,8 +53,8 @@ Al 28/12/2026. Entrega actual: **E7 terminada en local**. No hay ambiente public
 ## Pruebas ejecutadas
 | Suite | Resultado |
 |---|---|
-| Unitarias e integración contra Postgres 17 local | 205 de 205 |
-| Navegador (Chrome, 1280 px y 360 px) | 30 de 30 |
+| Unitarias e integración contra Postgres 17 local | 216 de 216 |
+| Navegador (Chrome, 1280 px y 360 px) | 36 de 36 |
 | Lint, tipos y build | Sin errores |
 
 - **T01** (aislamiento entre clubes): cubierto en servicio, SQL directo, páginas, exportación y archivos.
@@ -71,8 +74,13 @@ Al 28/12/2026. Entrega actual: **E7 terminada en local**. No hay ambiente public
 - **Extractos**: probados con archivos ficticios. Falta probar con extractos reales de cada banco, que pueden traer otros títulos.
 - **Cámara**: probada en Chrome con un video simulado del código. Falta probarla con teléfonos y luz reales.
 - **Lentitud corregida en el importador (venía de E2)**: en una base recién creada, 5.000 filas tardaban hasta 6 s porque la consulta comparaba todas las filas entre sí. Ahora tardan cerca de 2 s con la suite completa corriendo.
-- **T21** (360 px, teclado, errores): parcial. Una reserva completa se hizo sólo con teclado. Revisado con axe sin fallas y sin desborde en las pantallas de `responsive.spec.ts`. Falta prueba manual con lector de pantalla y corte de red.
-- Control de las pruebas: al quitar a propósito el filtro de club, RLS de una tabla, el resguardo del último administrador, el bloqueo del cupo o los controles de sobreimputación, gasto aprobado por quien lo pidió, presupuesto excedido, pago de más, categoría a cargo, número de camiseta, espacio ocupado, turno de la cola de correos, cuota duplicada, período cerrado o cobro ya asignado, las suites fallan.
+- **T17** (comprobante privado y enlace vencido): cubierto en servicio.
+- **T20** (restaurar una copia): cubierto en local con 59.258 filas y 2 archivos; tiempos en `OPERATIONS.md`. No se probó en un servicio alojado.
+- **Segundo factor**: alta obligatoria, código equivocado, respaldo de un solo uso, baja por quien administra, recuperación de contraseña y bloqueo de páginas y descargas hasta completarlo.
+- **Sesión**: cerrarla invalida en el acto una cookie copiada. Una acción enviada desde otro sitio se rechaza.
+- **Corte de red**: al guardar sin conexión avisa, conserva lo escrito y permite reintentar. Probado en el alta de personas; los demás formularios usan el mismo componente.
+- **T21** (360 px, teclado, errores): parcial. Una reserva completa se hizo sólo con teclado. Revisado con axe sin fallas y sin desborde en las pantallas de `responsive.spec.ts`. Falta la prueba manual con lector de pantalla.
+- Control de las pruebas: al quitar a propósito el filtro de club, RLS de una tabla, el resguardo del último administrador, el bloqueo del cupo o los controles de sobreimputación, gasto aprobado por quien lo pidió, presupuesto excedido, pago de más, categoría a cargo, número de camiseta, espacio ocupado, turno de la cola de correos, sesión cerrada, segundo factor en las descargas o de otro club, cuota duplicada, período cerrado o cobro ya asignado, las suites fallan.
 
 ## No probado
-Rendimiento con muchos usuarios a la vez, restauración de backup, despliegue, Safari y Firefox, y Supabase alojado (sólo el local).
+Rendimiento con muchos usuarios a la vez, restauración en un servicio alojado, despliegue, Safari y Firefox, y Supabase alojado (sólo el local).

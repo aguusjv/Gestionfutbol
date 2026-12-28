@@ -1,6 +1,10 @@
 import "server-only";
 import postgres from "postgres";
 import { env } from "./env";
+import { logger } from "./logger";
+
+/** Una transacción más larga queda en el registro. */
+const SLOW_MS = 1500;
 
 type Types = { bigint: bigint; date: string };
 export type Tx = postgres.TransactionSql<Types>;
@@ -37,13 +41,17 @@ function client() {
  * las políticas RLS. Al ser local a la transacción no se filtra entre pedidos.
  */
 export async function withContext<T>(context: Context, run: (tx: Tx) => Promise<T>): Promise<T> {
-  return (await client().begin(async (tx) => {
+  const started = performance.now();
+  const result = (await client().begin(async (tx) => {
     await tx`select
       set_config('app.user_id', ${context.userId ?? ""}, true),
       set_config('app.tenant_id', ${context.tenantId ?? ""}, true),
       set_config('app.correlation_id', ${context.correlationId ?? ""}, true)`;
     return run(tx);
   })) as T;
+  const ms = Math.round(performance.now() - started);
+  if (ms > SLOW_MS) logger.warn("slow_transaction", { ms, correlationId: context.correlationId });
+  return result;
 }
 
 export async function closeDb() {

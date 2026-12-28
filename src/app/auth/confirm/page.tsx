@@ -22,6 +22,7 @@ export default async function ConfirmPage({ searchParams }: PageProps<"/auth/con
       <ActionForm action={resetPassword} className="grid gap-4">
         <input type="hidden" name="token" value={token} />
         <FormField label="Contraseña nueva" name="password" type="password" autoComplete="new-password" hint="Al menos 10 caracteres." />
+        <FormField label="Código de la aplicación" name="code" inputMode="numeric" autoComplete="one-time-code" hint="Sólo si tu cuenta tiene segundo factor." />
         <Submit>Guardar y entrar</Submit>
       </ActionForm>
     </Entry>

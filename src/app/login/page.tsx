@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { ActionForm, FormField, Submit } from "@/components/action-form";
 import { Entry } from "@/components/entry";
 import { buttonClass } from "@/components/ui";
+import { safeNext } from "@/lib/fields";
 import { getAccount } from "@/lib/session";
 import { login } from "@/modules/identity/actions";
-import { safeNext } from "@/modules/identity/schema";
 
 export const metadata: Metadata = { title: "Ingresar" };
 

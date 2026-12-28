@@ -7,6 +7,7 @@ SaaS multiclub para clubes deportivos argentinos. Alcance y prioridades: `docs/B
 - `pnpm dev`: aplicación en http://localhost:3000. Correos locales en http://127.0.0.1:54324.
 - `pnpm db:reset`: recrea la base desde las migraciones y vuelve a cargar el seed. Borra los datos locales.
 - `pnpm jobs`: envía correos pendientes, vence reservas y prepara recordatorios (`--watch` lo repite). Necesita la aplicación en marcha.
+- `pnpm code`: código de segundo factor de las cuentas locales. `pnpm backup` y `pnpm backup:check`: copia cifrada y ensayo de restauración.
 - `pnpm lint && pnpm typecheck && pnpm test`: controles rápidos.
 - `pnpm test:integration`: servicios contra Postgres real. `pnpm build && pnpm test:e2e`: navegador (`PW_CHANNEL=chrome` usa el Chrome instalado).
 
@@ -22,6 +23,7 @@ SaaS multiclub para clubes deportivos argentinos. Alcance y prioridades: `docs/B
 - Organizar una categoría se decide con `app.my_teams()`. Ver su plantel, con `enrollments.read`. No se guardan motivos de salud.
 - El estado de un gasto sólo cambia en `app.move_expense`. Disponible y comprometido salen de las vistas `budget_balances` y `expense_balances`, nunca se guardan.
 - Lo que use un espacio pasa por `app.occupancies`, que sólo escriben los disparadores. Una reserva sólo cambia por sus funciones (`app.book`, `app.cancel_reservation`…). El candado de pagos (`app.lock_payments`) se toma antes de bloquear una reserva.
+- `requireAccount` exige sesión abierta y segundo factor. `requireSession` y `getAccount` no: sólo para las pantallas de seguridad, ingreso e invitación. Un permiso nuevo que toque dinero, accesos o datos personales en cantidad lleva `needs_mfa`.
 - Avisos: `app.notify` en la misma transacción, sin nombres, importes ni documentos. El correo sale sólo por `src/lib/mail.ts`.
 - Portería sólo usa las funciones `app.gate_*`; ninguna devuelve importes.
 - Permiso por disciplina: en SQL `app.sports_with(permiso)`, en servicio `assertSport`, en pantalla `canSomewhere` y `requireStaffSomewhere`. Un permiso nuevo con ese alcance se agrega a `app.my_scoped_permissions`. `can` sólo vale para permisos de todo el club.

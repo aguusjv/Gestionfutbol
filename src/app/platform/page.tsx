@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, ConfirmAction, FormField, Submit } from "@/components/action-form";
 import { Badge, buttonClass, Empty, PageHeader, Section } from "@/components/ui";
@@ -17,6 +18,8 @@ export default async function PlatformPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       <PageHeader title="Clubes de la plataforma">
+        <Link href="/platform/status" className={buttonClass("secondary")}>Estado del sistema</Link>
+        <Link href="/security" className={buttonClass("secondary")}>Seguridad</Link>
         <form action={logout}><button className={buttonClass("secondary")}>Cerrar sesión</button></form>
       </PageHeader>
       <Section title="Crear un club" description="Se crea con los roles iniciales. La persona que administra el club recibe un enlace de invitación.">

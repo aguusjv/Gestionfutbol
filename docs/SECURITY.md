@@ -12,7 +12,7 @@
 | Operador curioso | Sin funciones que devuelvan personas; no puede integrar un club | `invitations.test.ts` |
 | Fuerza bruta | 10 ingresos por correo cada 15 minutos | `isolation.spec.ts` |
 | XSS y robo de sesión | CSP con nonce, cookie httpOnly y SameSite=Lax | `isolation.spec.ts` |
-| CSRF | Control de origen de las acciones de Next.js y SameSite | Del framework, sin prueba propia |
+| CSRF | Control de origen de las acciones de Next.js y SameSite | `seguridad.spec.ts` |
 | Fórmulas en CSV | Apóstrofo delante de `= + - @` | `lib.test.ts` |
 | Legajo ajeno | Depósito privado sin políticas, autorización por fila, enlace de 60 segundos, apertura auditada | `documents.test.ts`, `padron.spec.ts` |
 | Archivo disfrazado o planilla que explota en memoria | Tipo por contenido, 4 MB por legajo, 2 MB y 5.000 filas por planilla, tamaño descomprimido controlado | `documents.test.ts`, `imports.test.ts` |
@@ -35,14 +35,20 @@
 | Familia que averigua quién usa una cancha | El portal recibe sólo intervalos ocupados | `facilities.test.ts` |
 | Escribirle a quien no corresponde | La base calcula los destinatarios y valida el alcance de quien publica | `notifications.test.ts` |
 | Leer o disparar la cola de correos de otros clubes | Las funciones de fondo rechazan sesiones; la ruta exige una clave y sin ella responde 404 | `notifications.test.ts`, `reservas.spec.ts` |
+| Contraseña robada de una cuenta sensible | Segundo factor obligatorio, comprobado en el servidor en cada página, acción y descarga | `security.test.ts`, `seguridad.spec.ts` |
+| Usar el correo robado para saltearse el segundo factor | La recuperación de contraseña también pide el código | `seguridad.spec.ts` |
+| Cookie copiada después de cerrar la sesión | La sesión se confirma en la base en cada pedido | `security.test.ts`, `seguridad.spec.ts` |
+| Quitar el segundo factor a otra persona | Con permiso, motivo, registro y sólo si la cuenta es exclusiva del club | `security.test.ts` |
+| Descarga masiva o prueba de códigos de carnet al azar | 120 descargas y 600 consultas de portería por cuenta cada 10 minutos | Sin prueba propia |
+| Copia de seguridad robada o alterada | Cifrado autenticado con clave aparte | `backup.test.ts` |
 | Alterar la auditoría | Disparador que rechaza cambios y borrados | `roles.test.ts` |
 
 La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` no se expone por la API de Supabase.
 
 ## Riesgos aceptados y pendientes
 1. **Correo no comprobado al aceptar una invitación.** Quien tiene el enlace crea la cuenta con ese correo. Se corrige al enviar las invitaciones por correo. Obligatorio antes del piloto.
-2. **Sin segundo factor.** Obligatorio para cuentas privilegiadas antes de producción.
-3. **Un JWT robado vale hasta 1 hora** aunque se cierre la sesión. Quitar el acceso al club, en cambio, rige en el pedido siguiente.
+2. **Un código del teléfono puede repetirse** dentro del minuto en que vale: Supabase Auth no lo descarta al usarlo. Hace falta también la contraseña.
+3. **Quien ya tiene la contraseña de una cuenta sensible sin configurar** puede configurar su propio teléfono. En Usuarios se ve a quién le falta.
 4. **Bloqueo por intentos:** alguien puede bloquear 15 minutos el ingreso de un correo ajeno. Se revisa con captcha antes del piloto.
 5. **IP real:** configurar `TRUSTED_PROXY_HOPS` según el hosting. Con 0 no se limita por IP.
 6. **Acceso de soporte** temporal, con motivo y registro: no existe todavía; el operador no tiene ninguna vía.
@@ -53,4 +59,4 @@ La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` 
 11. **Un carnet compartido por captura funciona** hasta que se anule. Portería tiene que comparar nombre y edad.
 
 ## Antes de datos reales
-Segundo factor, invitaciones por correo, backup restaurado con tiempos medidos, revisión de permisos, alertas, política de privacidad y retención revisadas por un profesional, y contrato con el club. Este documento no certifica cumplimiento normativo.
+Invitaciones por correo, ensayo de restauración en el servicio contratado, control externo de disponibilidad, revisión de permisos con el club, política de privacidad y retención revisadas por un profesional, y contrato con el club. Este documento no certifica cumplimiento normativo.

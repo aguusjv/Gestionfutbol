@@ -5,6 +5,7 @@ import { type ActionState, parseForm, runAction } from "@/lib/action";
 import { toDomainError } from "@/lib/errors";
 import { uuid } from "@/lib/fields";
 import { requireStaff } from "@/lib/session";
+import { rateLimit } from "@/modules/identity/service";
 import * as schema from "./schema";
 import * as service from "./service";
 
@@ -15,6 +16,8 @@ export async function consult(slug: string, by: { personId: string } | { token: 
   const input = z.union([z.object({ personId: uuid }), z.object({ token: z.string().max(200) })]).parse(by);
   const { context } = await requireStaff(slug, "gate.use");
   try {
+    // Un carnet por segundo durante diez minutos: sobra para un partido y frena probar códigos al azar.
+    await rateLimit("gate", context.userId, 600, 10);
     return { check: await service.checkGate(context, input) };
   } catch (error) {
     const domain = toDomainError(error);
@@ -25,6 +28,7 @@ export async function consult(slug: string, by: { personId: string } | { token: 
 
 export async function searchGate(slug: string, q: string) {
   const { context } = await requireStaff(slug, "gate.use");
+  await rateLimit("gate", context.userId, 600, 10);
   return typeof q === "string" ? service.searchGate(context, q) : [];
 }
 

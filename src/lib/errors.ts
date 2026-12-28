@@ -10,6 +10,7 @@ const messages = {
   duplicate_slug: "Esa dirección ya la usa otro club.",
   last_admin: "El club no puede quedarse sin administrador.",
   own_access: "No podés cambiar tu propio acceso. Pedíselo a otro administrador.",
+  mfa_other_club: "Esa cuenta también entra a otro club, así que no podés quitarle el segundo factor. Tiene que usar un código de respaldo.",
   invitation_invalid: "Este enlace de invitación no es válido o fue anulado.",
   invitation_used: "Esta invitación ya se usó.",
   invitation_expired: "La invitación venció. Pedí una nueva.",

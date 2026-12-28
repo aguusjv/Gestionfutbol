@@ -79,6 +79,10 @@ test("importación", async ({ page }) => {
 test("portal y plataforma", async ({ page }) => {
   await login(page, "acosta@familias.test");
   await check(page, "/portal/horizonte");
+  await check(page, "/security");
+  await page.getByRole("button", { name: "Configurar" }).click();
+  await expect(page.getByAltText("Código QR para la aplicación")).toBeVisible();
+  await expectAccessible(page);
   for (const path of ["account", "inbox", "reservations", "reservations/new"]) await check(page, `/portal/horizonte/${path}`);
   await page.goto("/portal/horizonte");
   await page.getByRole("link", { name: /Mateo Acosta/ }).click();
@@ -87,5 +91,5 @@ test("portal y plataforma", async ({ page }) => {
   for (const path of [child, `${child}/card`]) await check(page, path);
   await page.context().clearCookies();
   await login(page, "operador@plataforma.test");
-  await check(page, "/platform");
+  for (const path of ["/platform", "/platform/status", "/security"]) await check(page, path);
 });

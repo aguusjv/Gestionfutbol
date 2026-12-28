@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, PASSWORD, unique } from "./helpers";
+import { enroll, login, PASSWORD, unique } from "./helpers";
 
 test("alta de un club: operador, administradora, padrón, tutora y revocación", async ({ page, browser, baseURL }) => {
   test.setTimeout(90_000);
@@ -25,6 +25,8 @@ test("alta de un club: operador, administradora, padrón, tutora y revocación",
   await expect(page.getByLabel("Creá una contraseña")).toBeFocused();
   await page.getByLabel("Creá una contraseña").fill(PASSWORD);
   await page.getByRole("button", { name: "Crear cuenta y entrar" }).click();
+  // Administrar exige segundo factor antes de ver nada.
+  await enroll(page);
   await expect(page).toHaveURL(new RegExp(`/app/${slug}/dashboard`));
   await expect(page.getByText("Puesta en marcha: faltan 7 pasos")).toBeVisible();
 

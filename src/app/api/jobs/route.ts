@@ -11,7 +11,8 @@ export async function POST(request: Request) {
   const secret = env().JOBS_SECRET;
   if (!secret || !timingSafeEqual(digest(request.headers.get("authorization") ?? ""), digest(`Bearer ${secret}`))) return new Response(null, { status: 404 });
   try {
-    return Response.json(await runJobs());
+    const result = await runJobs();
+    return Response.json(result, { status: result.ok ? 200 : 500 });
   } catch (error) {
     logger.error("jobs_failed", error);
     return Response.json({ status: "error" }, { status: 500 });

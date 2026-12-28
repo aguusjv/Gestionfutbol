@@ -11,6 +11,9 @@ export type ActionState = {
   fields?: Record<string, string>;
   /** Dato para mostrar una sola vez, como un enlace de invitación. */
   link?: string;
+  /** Alta del segundo factor: se muestra una sola vez. */
+  setup?: { factorId: string; secret: string; qr: string };
+  codes?: string[];
   /** El servidor pide confirmar antes de seguir (por ejemplo, posible duplicado). */
   confirm?: { label: string; items: string[]; value?: string };
 };

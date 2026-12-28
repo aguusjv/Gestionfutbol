@@ -9,6 +9,7 @@ export const auditLabels: Record<string, string> = {
   "role.assigned": "Asignó un rol",
   "role.removed": "Quitó un rol",
   "role.permissions_changed": "Cambió los permisos de un rol",
+  "mfa.reset": "Quitó el segundo factor de un usuario",
   "user.revoked": "Revocó el acceso de un usuario",
   "settings.updated": "Editó los datos del club",
   "branch.created": "Agregó una sede",

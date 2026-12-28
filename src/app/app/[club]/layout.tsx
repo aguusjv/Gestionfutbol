@@ -66,6 +66,7 @@ function AccountLinks({ elsewhere }: { elsewhere: boolean }) {
   return (
     <>
       {elsewhere && <Link href="/clubs" className="inline-flex min-h-11 items-center underline underline-offset-4">Cambiar de club</Link>}
+      <Link href="/security" className="inline-flex min-h-11 items-center underline underline-offset-4">Seguridad</Link>
       <form action={logout}><button className="min-h-11 underline underline-offset-4">Cerrar sesión</button></form>
     </>
   );

@@ -28,3 +28,6 @@ export const password = z
 export const calendarDate = z.iso.date("Ingresá una fecha válida.");
 export const optionalDate = z.preprocess((v) => (v === "" ? undefined : v), calendarDate.optional())
   .transform((v) => v ?? null);
+
+/** Sólo rutas internas: evita redirecciones a otros sitios. */
+export const safeNext = (value: string | undefined) => (value && /^\/(?![/\\])[\w\-/]*$/.test(value) ? value : "/clubs");

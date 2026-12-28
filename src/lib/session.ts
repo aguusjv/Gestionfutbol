@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { type Context, withContext } from "./db";
 import { env } from "./env";
+import { safeNext } from "./fields";
 
 export async function authClient() {
   const store = await cookies();
@@ -32,17 +33,44 @@ export async function requestInfo() {
   return { ip, correlationId: list.get("x-correlation-id") ?? undefined };
 }
 
-/** Cuenta autenticada según un JWT con firma verificada, o null. */
-export const getAccount = cache(async () => {
+export type Account = {
+  userId: string; email: string; sessionId: string;
+  enrolled: boolean; required: boolean;
+  /** Lo que falta para operar: verificar el segundo factor, configurarlo o nada. */
+  pending: "verify" | "enroll" | null;
+};
+
+/** Cuenta con JWT de firma verificada y sesión todavía abierta en la base, o null. Puede faltarle el segundo factor. */
+export const getAccount = cache(async (): Promise<Account | null> => {
   const supabase = await authClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims.sub) return null;
-  return { userId: data.claims.sub, email: String(data.claims.email ?? "") };
+  const claims = data?.claims;
+  if (!claims?.sub || !claims.session_id) return null;
+  const [state] = await withContext({ userId: claims.sub, tenantId: null }, (tx) =>
+    tx<{ verified: boolean; enrolled: boolean; required: boolean }[]>`select * from app.my_session(${claims.session_id}::uuid)`);
+  if (!state) return null;
+  const { verified, enrolled, required } = state;
+  return {
+    userId: claims.sub, email: String(claims.email ?? ""), sessionId: claims.session_id, enrolled, required,
+    pending: enrolled ? (verified ? null : "verify") : required ? "enroll" : null,
+  };
 });
 
-export const requireAccount = cache(async () => {
+/** Sólo para las pantallas del segundo factor: no exige haberlo completado. */
+export const requireSession = cache(async () => {
   const account = await getAccount();
   if (!account) redirect("/login");
+  return account;
+});
+
+/** Cuenta en condiciones de operar. Todo lo demás del sistema pasa por acá. */
+export const requireAccount = cache(async () => {
+  const account = await requireSession();
+  if (account.pending === "enroll") redirect("/security");
+  if (account.pending === "verify") {
+    const path = safeNext((await headers()).get("x-path") ?? undefined);
+    redirect(`/security/verify?next=${encodeURIComponent(path)}`);
+  }
   return account;
 });
 

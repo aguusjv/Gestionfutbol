@@ -141,3 +141,14 @@ erDiagram
   tenant_users ||--o{ notification_preferences : elige
 ```
 - `notifications` es única por cuenta y hecho (`dedupe`). `deliveries` se toma con `for update skip locked` y vence a los 5 minutos si el proceso se cae.
+
+## Seguridad y operación (E8)
+| Tabla | Uso |
+|---|---|
+| `permissions.needs_mfa` | Permisos que obligan al segundo factor |
+| `mfa_recovery_codes` | Hash de los códigos de respaldo; se borran al usarlos |
+| `heartbeats` | Última vez que los procesos, la copia y el ensayo terminaron bien o mal |
+| `error_log` | Errores agrupados por hora, sin mensaje. Se conservan 90 días |
+| `alerts` | Una alerta abierta por problema, con aviso y cierre |
+
+El teléfono (`auth.mfa_factors`) y las sesiones (`auth.sessions`) son de Supabase Auth. `app.my_session` los lee en cada pedido; `app.clear_mfa` es la única que los borra. Ninguna de estas tablas da permisos a `app_server`: se usan por funciones.

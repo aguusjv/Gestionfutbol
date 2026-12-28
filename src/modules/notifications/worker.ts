@@ -3,6 +3,7 @@ import { type Context, withContext } from "@/lib/db";
 import { env } from "@/lib/env";
 import { mailer, type SendMail } from "@/lib/mail";
 import { logger } from "@/lib/logger";
+import * as operations from "@/modules/operations/service";
 
 const background: Context = { userId: null, tenantId: null };
 type Claimed = { id: string; email: string; club: string; title: string; body: string; path: string };
@@ -30,8 +31,38 @@ export async function sendQueued(send: SendMail | null = mailer(), limit = 50) {
   return { sent: mails.length - failed, failed };
 }
 
+/** Avisa cada alerta nueva a quienes operan la plataforma. Si el correo no sale, se reintenta en la próxima vuelta. */
+export async function sendAlerts(send: SendMail | null = mailer()) {
+  const alerts = await operations.checkAlerts();
+  if (!send || alerts.length === 0) return 0;
+  const recipients = await operations.alertRecipients();
+  for (const alert of alerts) {
+    for (const to of recipients) {
+      await send({ id: alert.id, to, subject: `Alerta de la plataforma`, text: `${alert.summary}\n\nMirá el detalle: ${new URL("/platform/status", env().APP_URL)}` });
+    }
+    await operations.markNotified(alert.id);
+  }
+  return alerts.length;
+}
+
+/** Corre todos los pasos aunque alguno falle, y deja constancia de la vuelta. */
 export async function runJobs() {
-  const expired = await withContext(background, async (tx) => (await tx<{ n: number }[]>`select app.expire_all_reservations() as n`)[0]!.n);
-  const reminders = await withContext(background, async (tx) => (await tx<{ n: number }[]>`select app.queue_due_reminders() as n`)[0]!.n);
-  return { expired, reminders, ...(await sendQueued()) };
+  const count = (call: "expire_all_reservations" | "queue_due_reminders") =>
+    withContext(background, async (tx) => (await tx<{ n: number }[]>`select ${tx.unsafe(`app.${call}()`)} as n`)[0]!.n);
+  const result: Record<string, number> = {};
+  let ok = true;
+  const step = async (name: string, run: () => Promise<Record<string, number>>) => {
+    try {
+      Object.assign(result, await run());
+    } catch (error) {
+      ok = false;
+      logger.error("job_failed", error, { place: name });
+    }
+  };
+  await step("reservations", async () => ({ expired: await count("expire_all_reservations") }));
+  await step("reminders", async () => ({ reminders: await count("queue_due_reminders") }));
+  await step("mail", () => sendQueued());
+  await step("alerts", async () => ({ alerts: await sendAlerts() }));
+  await operations.beat("jobs", ok, result);
+  return { ok, ...result };
 }

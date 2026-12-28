@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
+import { LOCAL_TOTP_SECRET } from "./lib/totp";
 
 process.loadEnvFile(".env.local");
 const adminUrl = process.env.ADMIN_DATABASE_URL!;
@@ -203,7 +204,10 @@ await sql.begin(async (tx) => {
   await tx`select app.publish_announcement(gen_random_uuid(), 'Ya se puede reservar desde el portal', 'Las canchas y el quincho se reservan desde acá. Los entrenamientos y partidos ya figuran como ocupados.', 'club', null, true)`;
   await tx`update app.billing_settings set sibling_bp = 1000 where tenant_id = ${id("horizonte")}`;
 });
+// Las cuentas que lo necesitan ya tienen segundo factor, con una clave pública de desarrollo: `pnpm code` muestra el código.
+await sql`insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+  select gen_random_uuid(), id, 'Teléfono', 'totp', 'verified', now(), now(), ${LOCAL_TOTP_SECRET} from app.users where app.needs_mfa(id)`;
 await sql.end();
 
-console.log(`Seed listo. Contraseña de todas las cuentas locales: ${PASSWORD}`);
+console.log(`Seed listo. Contraseña de todas las cuentas locales: ${PASSWORD}. Si pide un código: pnpm code`);
 for (const user of users) console.log(`  ${user.email.padEnd(30)} ${user.name}`);

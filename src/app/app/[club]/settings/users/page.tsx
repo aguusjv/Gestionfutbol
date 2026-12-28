@@ -3,7 +3,7 @@ import { ActionForm, ConfirmAction, FormField, FormSelect, Submit } from "@/comp
 import { Badge, buttonClass, PageHeader, Section } from "@/components/ui";
 import { formatDateTime } from "@/lib/format";
 import { requireStaff } from "@/lib/session";
-import { assignRole, inviteStaff, removeAssignment, revokeInvitation, revokeUser } from "@/modules/identity/actions";
+import { assignRole, inviteStaff, removeAssignment, resetMfa, revokeInvitation, revokeUser } from "@/modules/identity/actions";
 import { listRoles, listStaffInvitations, listUsers } from "@/modules/identity/service";
 import { listSports } from "@/modules/tenants/service";
 
@@ -56,6 +56,7 @@ export default async function UsersPage({ params }: PageProps<"/app/[club]/setti
               <li key={u.user_id} className="py-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <strong>{u.full_name}</strong>{self && <Badge>Vos</Badge>}
+                  {u.status === "active" && (u.has_mfa ? <Badge tone="ok">Segundo factor activo</Badge> : u.needs_mfa && <Badge tone="warn">Falta el segundo factor</Badge>)}
                   {u.status === "revoked" && <Badge tone="danger">Sin acceso</Badge>}
                   <span className="break-all text-sm text-muted">{u.email}</span>
                 </div>
@@ -74,6 +75,8 @@ export default async function UsersPage({ params }: PageProps<"/app/[club]/setti
                         <FormSelect label="Alcance" name="sportId" id={`sport-${u.user_id}`} defaultValue="" placeholder="Todo el club" options={sportOptions} />
                         <Submit variant="secondary" className="justify-self-start">Agregar rol</Submit>
                       </ActionForm>
+                      {u.has_mfa && <ConfirmAction action={resetMfa.bind(null, slug)} fields={{ id: u.user_id }} label="Quitar el segundo factor" reason="Motivo" confirmLabel="Quitar segundo factor"
+                        question={`Sólo si ${u.full_name} perdió el teléfono y los códigos de respaldo. Confirmá antes que sea esa persona: se cierran sus sesiones y configura uno nuevo al entrar.`} />}
                       <ConfirmAction action={revokeUser.bind(null, slug)} fields={{ id: u.user_id }} label="Revocar todo el acceso"
                         question={`${u.full_name} deja de poder entrar al club en el acto, incluido el portal. Para volver necesita otra invitación.`} confirmLabel="Revocar acceso" />
                     </div>

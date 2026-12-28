@@ -1,11 +1,22 @@
 "use client";
 import clsx from "clsx";
+import { unstable_rethrow } from "next/navigation";
 import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ActionState } from "@/lib/action";
 import { buttonClass, Field, Select, TextArea } from "./ui";
 
 type Action = (state: ActionState, form: FormData) => Promise<ActionState>;
 const FormContext = createContext<{ state: ActionState; pending: boolean }>({ state: { status: "idle" }, pending: false });
+
+/** Sin respuesta no se sabe si el servidor llegó a guardar: se avisa y no se pierde lo escrito. */
+export const withConnectionError = (action: Action): Action => async (state, form) => {
+  try {
+    return await action(state, form);
+  } catch (error) {
+    unstable_rethrow(error);
+    return { status: "error", message: "No pudimos confirmar si se guardó. Revisá tu conexión y, antes de repetirlo, actualizá la página para ver si quedó registrado." };
+  }
+};
 
 /**
  * Formulario con envío único, errores por campo y foco en el primero que falla.
@@ -14,7 +25,7 @@ const FormContext = createContext<{ state: ActionState; pending: boolean }>({ st
 export function ActionForm({ action, children, className, resetOnSuccess, successText }: {
   action: Action; children: ReactNode; className?: string; resetOnSuccess?: boolean; successText?: string;
 }) {
-  const [state, dispatch, pending] = useActionState(action, { status: "idle" } as ActionState);
+  const [state, dispatch, pending] = useActionState(withConnectionError(action), { status: "idle" } as ActionState);
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {

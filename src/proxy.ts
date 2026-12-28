@@ -26,6 +26,8 @@ export async function proxy(request: NextRequest) {
     const headers = new Headers(request.headers);
     headers.set("Content-Security-Policy", csp);
     headers.set("x-correlation-id", correlationId);
+    // Para volver a la misma página después del segundo factor.
+    headers.set("x-path", request.nextUrl.pathname);
     const next = NextResponse.next({ request: { headers } });
     next.headers.set("Content-Security-Policy", csp);
     next.headers.set("x-correlation-id", correlationId);

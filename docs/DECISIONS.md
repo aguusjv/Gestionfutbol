@@ -89,3 +89,14 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 83 | Suspender o cambiar una serie avisa una sola vez | Veinte avisos iguales se ignoran | El texto habla de una fecha y remite a la agenda |
 | 84 | El correo sale por un adaptador que sólo acepta un servidor local | No puede salir nada real por error | Sumar un proveedor es una decisión de costo |
 | 85 | Los procesos de fondo se llaman por una ruta con clave, y sus funciones rechazan cualquier sesión | Sirve con cualquier programador | La clave hay que rotarla como cualquier otra |
+| 86 | El segundo factor es obligatorio si alguno de los roles tiene un permiso marcado como sensible, en cualquier club | Sigue al permiso y no al nombre del rol, que cada club puede cambiar | Portería, entrenadores, subcomisión y familias lo activan sólo si quieren |
+| 87 | Se usa una aplicación de códigos, no SMS | No tiene costo y no depende de la línea telefónica | Hay que instalar una aplicación |
+| 88 | Códigos de respaldo propios, guardados con hash | Los de Supabase están en modo experimental | Usar uno obliga a configurar el teléfono de nuevo |
+| 89 | Un club no puede quitar el segundo factor de una cuenta que también entra a otro | Bajaría la seguridad del otro club | Esa persona depende de sus códigos o de la plataforma |
+| 90 | Cada pedido confirma en la base que la sesión siga abierta | Un JWT copiado servía hasta una hora después de cerrar la sesión | Una consulta más por pedido |
+| 91 | El seed trae el segundo factor activo con una clave pública local; `pnpm code` muestra el código | Se prueba el flujo real, sin un modo que lo saltee | Un paso más al entrar en local |
+| 92 | La copia es un solo archivo cifrado con base, roles y archivos | Se verifica y se mueve entera | Se arma completa cada vez; con muchos archivos habrá que hacerla incremental |
+| 93 | El ensayo restaura en un servidor nuevo y descartable | Una copia que nunca se restauró no es una copia | Necesita Docker |
+| 94 | Los errores se guardan agrupados por hora, con clase y ruta pero sin mensaje | El mensaje puede traer datos personales | Para el detalle hay que ir al registro del servidor |
+| 95 | Alertas propias en la base, sin contratar un servicio de monitoreo | Costo cero y sin mandar datos afuera | No reemplaza un control externo de disponibilidad |
+| 96 | Si no hay respuesta del servidor se dice que no se sabe si se guardó | Decir "falló" invitaría a cargar dos veces | La persona tiene que revisar antes de repetir |

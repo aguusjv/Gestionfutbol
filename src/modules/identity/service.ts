@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { type Context, type Tx, withContext } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
+import { createRecoveryCodes } from "./codes";
 import { createToken, hashToken } from "./tokens";
 
 const anonymous: Context = { userId: null, tenantId: null };
@@ -22,6 +23,31 @@ export async function rateLimit(scope: string, key: string, limit: number, minut
 export const logLogin = (userId: string, correlationId?: string) =>
   withContext({ userId, tenantId: null, correlationId }, (tx) =>
     tx`select app.log_event('session.started', 'user', ${userId}::uuid)`);
+
+// ───────── Segundo factor
+
+const own = (userId: string): Context => ({ userId, tenantId: null });
+
+/** Reemplaza los códigos de respaldo. En claro sólo se devuelven esta vez. */
+export async function renewRecoveryCodes(userId: string) {
+  const codes = createRecoveryCodes();
+  await withContext(own(userId), (tx) => tx`select app.set_recovery_codes(${codes.map(hashToken)})`);
+  return codes;
+}
+
+export const countRecoveryCodes = (userId: string) =>
+  withContext(own(userId), async (tx) => (await tx<{ n: number }[]>`select app.recovery_codes_left() as n`)[0]!.n);
+
+export async function redeemRecoveryCode(userId: string, sessionId: string, code: string) {
+  const [row] = await withContext(own(userId), (tx) => tx<{ ok: boolean }[]>`select app.use_recovery_code(${hashToken(code)}, ${sessionId}::uuid) as ok`);
+  return row!.ok;
+}
+
+export const removeOwnMfa = (userId: string, sessionId: string) =>
+  withContext(own(userId), (tx) => tx`select app.remove_my_mfa(${sessionId}::uuid)`);
+
+export const resetMfa = (context: Context, userId: string, reason: string) =>
+  withContext(context, (tx) => tx`select app.reset_mfa(${userId}::uuid, ${reason})`);
 
 // ───────── Invitaciones
 
@@ -94,13 +120,15 @@ export async function revokeInvitation(context: Context, id: string) {
 // ───────── Usuarios y roles del club
 
 export type Assignment = { id: string; role: string; scope: string | null };
-export type ClubUser = { user_id: string; full_name: string; email: string; status: string; assignments: Assignment[] };
+export type ClubUser = { user_id: string; full_name: string; email: string; status: string; needs_mfa: boolean; has_mfa: boolean; assignments: Assignment[] };
 
 export const listUsers = (context: Context) =>
   withContext(context, async (tx) => {
     await assertCan(tx, "users.read");
     return tx<ClubUser[]>`
-      select tu.user_id, u.full_name, u.email, tu.status,
+      select tu.user_id, u.full_name, u.email, tu.status, tu.user_id in (select app.users_with_mfa()) as has_mfa,
+        exists (select 1 from app.role_assignments ra join app.role_permissions rp on rp.role_id = ra.role_id join app.permissions p on p.key = rp.permission_key
+          where ra.tenant_id = tu.tenant_id and ra.user_id = tu.user_id and p.needs_mfa) as needs_mfa,
         coalesce((
           select jsonb_agg(jsonb_build_object('id', ra.id, 'role', r.name, 'scope', coalesce(s.name, b.name)) order by r.sort)
           from app.role_assignments ra join app.roles r on r.id = ra.role_id
