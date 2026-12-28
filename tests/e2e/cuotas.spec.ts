@@ -160,7 +160,8 @@ test("la familia informa una transferencia y tesorería la confirma", async ({ p
   await page.getByLabel("Concepto").fill("Matrícula");
   await page.locator("#charge-amount").fill("5.000");
   await page.getByRole("button", { name: "Agregar cargo" }).click();
-  await expect(page.getByText("Matrícula").first()).toBeVisible();
+  // Exacto: el texto de ayuda del formulario también nombra la matrícula y ya estaba a la vista.
+  await expect(page.getByText("Matrícula", { exact: true })).toBeVisible();
 
   await portal.reload();
   await portal.getByRole("link", { name: /Total a pagar/ }).click();
