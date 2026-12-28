@@ -17,6 +17,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "supabase db reset && pnpm env:local && pnpm db:seed",
     "local:setup": "supabase start && pnpm env:local && pnpm db:seed",
+    "jobs": "tsx scripts/jobs.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit",

@@ -1,6 +1,6 @@
 import "server-only";
 import { type Context, type Tx, withContext } from "@/lib/db";
-import { DomainError } from "@/lib/errors";
+import { DomainError, toDomainError } from "@/lib/errors";
 import { assertCan } from "@/modules/identity/service";
 import { assertSport } from "@/modules/sports/service";
 import { type ActivityEdit, type AttendanceStatus, type MatchInput, type MatchRole, type PlayerStats, type ProfileInput, type ResultInput, seriesDates, type TrainingInput } from "./schema";
@@ -82,14 +82,14 @@ export const exportSquad = (context: Context, categoryId: string) =>
 
 export type Activity = {
   id: string; category_id: string; category: string; sport: string; kind: "training" | "match"; starts_at: Date; ends_at: Date; date: string; time: string; minutes: number;
-  place: string | null; notes: string | null; status: "scheduled" | "cancelled" | "finished"; status_reason: string | null; series_id: string | null;
+  resource_id: string | null; place: string | null; notes: string | null; status: "scheduled" | "cancelled" | "finished"; status_reason: string | null; series_id: string | null;
   opponent: string | null; competition: string | null; is_home: boolean | null; goals_for: number | null; goals_against: number | null;
   version: number; marked: number; called: number; started: boolean; can_manage: boolean; rescheduled: boolean;
 };
 const activitySelect = (tx: Tx) => tx`
   select a.id, a.category_id, c.name as category, s.name as sport, a.kind, a.starts_at, a.ends_at, app.local_date(a.starts_at) as date,
     to_char(a.starts_at at time zone ${ZONE}, 'HH24:MI') as time, (extract(epoch from a.ends_at - a.starts_at) / 60)::int as minutes,
-    a.place, a.notes, a.status, a.status_reason, a.series_id, a.opponent, a.competition, a.is_home, a.goals_for, a.goals_against, a.version,
+    a.resource_id, a.place, a.notes, a.status, a.status_reason, a.series_id, a.opponent, a.competition, a.is_home, a.goals_for, a.goals_against, a.version,
     (select count(*)::int from app.attendance x where x.activity_id = a.id) as marked, (select count(*)::int from app.match_players x where x.activity_id = a.id) as called,
     app.local_date(a.starts_at) <= app.today() as started, a.category_id in (select app.my_teams()) as can_manage, a.rescheduled_at is not null as rescheduled
   from app.activities a join app.categories c on c.id = a.category_id join app.sports s on s.id = a.sport_id`;
@@ -119,11 +119,11 @@ export const getActivity = (context: Context, id: string) =>
     return { ...activity, people: [...people] };
   });
 
-async function insertActivity(tx: Tx, context: Context, categoryId: string, kind: "training" | "match", input: { id: string; date: string; time: string; minutes: number; place: string | null; notes: string | null },
+async function insertActivity(tx: Tx, context: Context, categoryId: string, kind: "training" | "match", input: { id: string; date: string; time: string; minutes: number; resourceId: string | null; place: string | null; notes: string | null },
   extra: { seriesId?: string; opponent?: string; competition?: string | null; isHome?: boolean } = {}) {
   const starts = at(tx, input.date, input.time);
-  return tx`insert into app.activities (id, tenant_id, category_id, sport_id, kind, starts_at, ends_at, place, notes, series_id, opponent, competition, is_home, created_by)
-    select ${input.id}, ${context.tenantId}, c.id, c.sport_id, ${kind}, ${starts}, ${starts} + make_interval(mins => ${input.minutes}), ${input.place}, ${input.notes},
+  return tx`insert into app.activities (id, tenant_id, category_id, sport_id, kind, starts_at, ends_at, resource_id, place, notes, series_id, opponent, competition, is_home, created_by)
+    select ${input.id}, ${context.tenantId}, c.id, c.sport_id, ${kind}, ${starts}, ${starts} + make_interval(mins => ${input.minutes}), ${input.resourceId}, ${input.place}, ${input.notes},
       ${extra.seriesId ?? null}, ${extra.opponent ?? null}, ${extra.competition ?? null}, ${extra.isHome ?? null}, ${context.userId}
     from app.categories c where c.id = ${categoryId}`;
 }
@@ -133,11 +133,11 @@ export const createTrainings = (context: Context, categoryId: string, input: Tra
   withContext(context, async (tx) => {
     await assertTeam(tx, categoryId);
     const [done] = await tx`select 1 from app.activities where id = ${input.id} or series_id = ${input.id}`;
-    if (done) return { created: 0, skipped: 0 };
+    if (done) return { created: 0, skipped: 0, taken: [] as string[] };
     if (!input.until) {
       await insertActivity(tx, context, categoryId, "training", input);
       await tx`select app.log_event('activity.created', 'activity', ${input.id}::uuid)`;
-      return { created: 1, skipped: 0 };
+      return { created: 1, skipped: 0, taken: [] as string[] };
     }
     // Serializa altas simultáneas de la misma categoría: la segunda ve los horarios de la primera.
     await tx`select pg_advisory_xact_lock(hashtextextended(${categoryId}, 6))`;
@@ -146,9 +146,19 @@ export const createTrainings = (context: Context, categoryId: string, input: Tra
       where a.category_id = ${categoryId} and a.status <> 'cancelled' and a.starts_at = (d + ${input.time}::time) at time zone ${ZONE})`).map((r) => r.date));
     const free = dates.filter((d) => !busy.has(d));
     if (free.length === 0) throw new DomainError("activity_exists");
-    for (const date of free) await insertActivity(tx, context, categoryId, "training", { ...input, id: crypto.randomUUID(), date }, { seriesId: input.id });
-    await tx`select app.log_event('activity.series_created', 'category', ${categoryId}::uuid, null, ${tx.json({ count: free.length, from: free[0]!, to: free.at(-1)! })})`;
-    return { created: free.length, skipped: busy.size };
+    // Si el espacio está ocupado un día, se saltea sólo ese día.
+    const taken: string[] = [];
+    for (const date of free) {
+      try {
+        await tx.savepoint((sp) => insertActivity(sp as Tx, context, categoryId, "training", { ...input, id: crypto.randomUUID(), date }, { seriesId: input.id }));
+      } catch (error) {
+        if (toDomainError(error)?.code !== "slot_taken") throw error;
+        taken.push(date);
+      }
+    }
+    if (taken.length === free.length) throw new DomainError("slot_taken");
+    await tx`select app.log_event('activity.series_created', 'category', ${categoryId}::uuid, null, ${tx.json({ count: free.length - taken.length, from: free[0]!, to: free.at(-1)! })})`;
+    return { created: free.length - taken.length, skipped: busy.size, taken };
   });
 
 export const createMatch = (context: Context, categoryId: string, input: MatchInput) =>
@@ -175,7 +185,7 @@ export const updateActivity = (context: Context, input: ActivityEdit) =>
     if (row.kind === "match" && (!input.opponent || input.opponent.length < 2)) throw new DomainError("invalid_input", { fields: { opponent: "Ingresá el rival." } });
     const match = row.kind === "match";
     const starts = at(tx, input.date, input.time);
-    await tx`update app.activities set starts_at = ${starts}, ends_at = ${starts} + make_interval(mins => ${input.minutes}), place = ${input.place}, notes = ${input.notes},
+    await tx`update app.activities set starts_at = ${starts}, ends_at = ${starts} + make_interval(mins => ${input.minutes}), resource_id = ${input.resourceId}, place = ${input.place}, notes = ${input.notes},
       opponent = ${match ? input.opponent : null}, competition = ${match ? input.competition : null}, is_home = ${match ? input.side !== "away" : null} where id = ${input.id}`;
     await tx`select app.log_event('activity.updated', 'activity', ${input.id}::uuid, null, ${tx.json({ date: input.date, time: input.time, place: input.place })})`;
   });

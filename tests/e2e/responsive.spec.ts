@@ -49,6 +49,20 @@ test("finanzas", async ({ page }) => {
   }
 });
 
+test("espacios, reservas y avisos", async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page, "admin@horizonte.test");
+  for (const path of ["calendar", "calendar?view=day", "calendar?view=month", "reservations", "reservations?view=past", "reservations/new", "spaces", "spaces/new", "announcements", "inbox"]) await check(page, `/app/horizonte/${path}`);
+  await page.goto("/app/horizonte/spaces");
+  await page.getByRole("link", { name: "Quincho" }).click();
+  await expect(page.getByRole("heading", { name: "Quincho", exact: true })).toBeVisible();
+  await check(page, new URL(page.url()).pathname);
+  await page.goto("/app/horizonte/reservations");
+  await page.getByRole("link", { name: /Medina, Bruno/ }).click();
+  await expect(page.getByRole("heading", { name: "Reprogramar" })).toBeVisible();
+  await check(page, new URL(page.url()).pathname);
+});
+
 test("importación", async ({ page }) => {
   await login(page, "admin@horizonte.test");
   await page.goto("/app/horizonte/members/import");
@@ -65,7 +79,7 @@ test("importación", async ({ page }) => {
 test("portal y plataforma", async ({ page }) => {
   await login(page, "acosta@familias.test");
   await check(page, "/portal/horizonte");
-  await check(page, "/portal/horizonte/account");
+  for (const path of ["account", "inbox", "reservations", "reservations/new"]) await check(page, `/portal/horizonte/${path}`);
   await page.goto("/portal/horizonte");
   await page.getByRole("link", { name: /Mateo Acosta/ }).click();
   await expect(page.getByRole("heading", { name: "Mateo Acosta" })).toBeVisible();

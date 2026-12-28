@@ -5,6 +5,8 @@ import * as billing from "@/modules/billing/service";
 import * as documents from "@/modules/documents/service";
 import * as imports from "@/modules/imports/service";
 import * as expenses from "@/modules/expenses/service";
+import * as facilities from "@/modules/facilities/service";
+import * as notifications from "@/modules/notifications/service";
 import * as gate from "@/modules/gate/service";
 import * as members from "@/modules/members/service";
 import * as payments from "@/modules/payments/service";
@@ -65,7 +67,7 @@ describe("T01 · aislamiento entre clubes", () => {
     const enrollment = (await teams.getTeam(adminB.context, category.id)).players[0]!;
     await teams.setCoach(adminB.context, category.id, coachB.id, true);
     await teams.saveProfile(coachB.context, { enrollmentId: enrollment.enrollment_id, shirtNumber: 1, position: null, secondPosition: null, available: true });
-    const slot = { date: today(), minutes: 60, place: null, notes: null };
+    const slot = { date: today(), minutes: 60, resourceId: null, place: null, notes: null };
     const [trainingId, matchId] = [crypto.randomUUID(), crypto.randomUUID()];
     await teams.createTrainings(coachB.context, category.id, { ...slot, id: trainingId, time: "10:00", days: [] });
     await teams.saveAttendance(coachB.context, trainingId, [{ personId: personB, status: "present" }]);
@@ -82,6 +84,15 @@ describe("T01 · aislamiento entre clubes", () => {
     await expenses.moveExpense(adminB.context, expenseId, "submit");
     await expenses.moveExpense((await b.member("board")).context, expenseId, "approve");
     await expenses.addDocument(adminB.context, { kind: "receipt", requestId: expenseId, description: "Factura", amount: 100n, issuedOn: today(), number: "1" }, null);
+    // Espacios, reserva, bloqueo y avisos.
+    const [branchB] = await admin()<{ id: string }[]>`select id from app.branches where tenant_id = ${b.id} limit 1`;
+    const resourceId = crypto.randomUUID();
+    await facilities.saveResource(adminB.context, { id: resourceId, branchId: branchB!.id, name: "Cancha B", kind: "court", capacity: null, rentable: true, inPortal: true, membersOnly: false, slotMinutes: 60, maxSlots: 1, memberPrice: 0n, guestPrice: 0n,
+      depositPercent: 0, holdHours: 1, cancelHours: 0, lateFeePercent: 0, daysAhead: 30, maxOpen: 1, hours: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opens: "00:00", closes: "24:00" })) });
+    await facilities.createReservation(adminB.context, { id: crypto.randomUUID(), resourceId, personId: personB, date: "2027-03-01", time: "10:00", slots: 1, notes: null, until: undefined }, 0n);
+    await facilities.createBlock(adminB.context, { id: crypto.randomUUID(), resourceId, kind: "maintenance", title: "Pintura", date: "2027-03-02", time: "10:00", endDate: "2027-03-02", endTime: "12:00" });
+    await notifications.publishAnnouncement(adminB.context, { id: crypto.randomUUID(), title: "Aviso de B", body: "Sólo para B", audience: { kind: "staff", id: null }, byEmail: true });
+    await notifications.savePreferences(adminB.context, []);
     await gate.createException(adminB.context, { personId: personB, validUntil: today(), reason: "Prueba" });
     await gate.getCredential(adminB.context, personB);
     await gate.registerAccess(adminB.context, personB, "search", true);

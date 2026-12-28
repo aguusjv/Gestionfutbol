@@ -115,9 +115,29 @@ erDiagram
 - Una categoría no tiene dos actividades vigentes a la misma hora (`activities_slot_key`).
 - La hora se guarda como instante y se escribe en hora argentina.
 
-## Propuesto: E7
-Los espacios se suman a esta agenda. Las reservas compiten con `activities` por el mismo espacio. La superposición la impide la base:
-```sql
-exclude using gist (tenant_id with =, resource_id with =, tstzrange(starts_at, ends_at, '[)') with &&)
-  where (status in ('pending','confirmed'))
+## Espacios y reservas (E7)
+```mermaid
+erDiagram
+  branches ||--o{ resources : tiene
+  resources ||--o{ resource_hours : "horario de alquiler"
+  resources ||--o{ occupancies : "ocupado por"
+  activities |o--o| occupancies : ocupa
+  reservations |o--o| occupancies : ocupa
+  resource_blocks |o--o| occupancies : ocupa
+  people ||--o{ reservations : "a nombre de"
+  reservations |o--o| charges : "genera"
 ```
+- `occupancies` la escriben sólo los disparadores. La restricción `occupancies_no_overlap` rechaza dos intervalos `[inicio, fin)` del mismo espacio.
+- Estados de una reserva: pendiente, confirmada, cancelada, vencida o ausente. "Completada" se calcula.
+- La seña es un mínimo sobre el cargo: al cubrirla, un disparador confirma la reserva.
+- `busy_slots()` da intervalos sin nombres; `calendar()` arma la agenda según los permisos de quien mira.
+
+## Avisos (E7)
+```mermaid
+erDiagram
+  announcements ||--o{ notifications : "llega como"
+  users ||--o{ notifications : recibe
+  notifications ||--o| deliveries : "correo en cola"
+  tenant_users ||--o{ notification_preferences : elige
+```
+- `notifications` es única por cuenta y hecho (`dedupe`). `deliveries` se toma con `for update skip locked` y vence a los 5 minutos si el proceso se cae.

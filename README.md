@@ -9,6 +9,7 @@ Requisitos: Node 22.12 o superior, pnpm 10 y Docker en ejecución.
 pnpm install
 pnpm local:setup  # Supabase local + .env.local + datos ficticios
 pnpm dev       # http://localhost:3000
+pnpm jobs --watch  # en otra terminal: correos al buzón de prueba, http://127.0.0.1:54324
 ```
 
 ## Cuentas locales
@@ -18,13 +19,13 @@ Todas usan la contraseña `clubes-local-2026` y sólo existen en tu base local.
 |---|---|
 | operador@plataforma.test | Alta y suspensión de clubes |
 | admin@horizonte.test | Administración completa de Club Horizonte |
-| secretaria@horizonte.test | Padrón, socios, familias, inscripciones, importador y legajos |
+| secretaria@horizonte.test | Padrón, socios, familias, inscripciones, importador y legajos, reservas, espacios y comunicados |
 | entrenador@horizonte.test | Ve Fútbol, sin fichas ni contactos. Organiza la Sub-13: asistencia, partidos y convocatorias |
 | subcomision@horizonte.test | Subcomisión de vóley: pide y rinde gastos sólo de su disciplina |
 | tesoreria@horizonte.test | Cuotas, cobros, cajas, gastos, conciliación, cierres e informes |
 | porteria@horizonte.test | Consulta y registro de ingresos |
 | directiva@horizonte.test | Comisión directiva: crea presupuestos y aprueba gastos |
-| acosta@familias.test | Portal de Carolina Acosta (Mateo y Lucía): deuda, recibos y carnet |
+| acosta@familias.test | Portal de Carolina Acosta (Mateo y Lucía): deuda, recibos, carnet, reservas y avisos |
 | admin@parque.test, rios@familias.test | Club del Parque, independiente |
 
 ## Pruebas

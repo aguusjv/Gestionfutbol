@@ -136,7 +136,10 @@ test("la familia ve lo que viene y si convocaron a su hijo", async ({ browser })
   await coach.getByRole("button", { name: "Guardar convocatoria" }).click();
   await expect(coach.getByText(/personas? convocada/)).toBeVisible();
   await coach.getByRole("link", { name: "Editar" }).click();
-  await coach.getByLabel("Lugar (opcional)").fill("Cancha 3");
+  await coach.getByLabel("Otro lugar (opcional)").fill("Cancha 3");
+  await coach.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(coach.getByText("Ya elegiste un espacio del club.")).toBeVisible();
+  await coach.getByLabel("Espacio del club").selectOption({ label: "Otro lugar" });
   await coach.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(coach.getByText(/Cancha 3/)).toBeVisible();
   await family.reload();

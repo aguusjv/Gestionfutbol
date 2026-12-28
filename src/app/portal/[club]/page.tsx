@@ -7,13 +7,15 @@ import { ageOn, formatDate, today } from "@/lib/format";
 import { requireClub } from "@/lib/session";
 import { FamilyAgenda } from "@/components/family-agenda";
 import { listFamilyAgenda } from "@/modules/teams/service";
+import { listResources } from "@/modules/facilities/service";
 import { listPortalPeople, type PortalPerson } from "@/modules/people/service";
 
 export const metadata: Metadata = { title: "Mi familia" };
 
 export default async function PortalHome({ params }: PageProps<"/portal/[club]">) {
   const { club, context } = await requireClub((await params).club);
-  const [people, account, agenda] = await Promise.all([listPortalPeople(context), getPortalAccount(context), listFamilyAgenda(context)]);
+  const [people, account, agenda, resources] = await Promise.all([listPortalPeople(context), getPortalAccount(context), listFamilyAgenda(context), listResources(context)]);
+  const spaces = resources.filter((r) => r.is_active && r.in_portal);
   const next = account.charges.filter((c) => !c.voided && c.balance_minor > 0n).at(-1);
   const coming = agenda.filter((a) => !a.is_past);
   const me = people.filter((p) => p.is_me);
@@ -35,6 +37,12 @@ export default async function PortalHome({ params }: PageProps<"/portal/[club]">
           <FamilyAgenda activities={coming.slice(0, 5)} showPerson />
           {coming.length > 5 && <p className="mt-2 text-sm text-muted">Hay más en la ficha de cada persona.</p>}
         </div>
+      )}
+      {spaces.length > 0 && (
+        <Link href={`/portal/${club.slug}/reservations`} className="mb-8 flex min-h-16 items-center justify-between gap-3 border-y border-line bg-surface px-4 hover:bg-ground">
+          <span><span className="block font-semibold">Reservas</span><span className="text-sm text-muted">Canchas y otros espacios del club</span></span>
+          <ChevronRight size={20} aria-hidden className="shrink-0 text-muted" />
+        </Link>
       )}
       <h2 className="mb-2 text-xl">Personas a cargo</h2>
       {dependents.length ? <People list={dependents} slug={club.slug} /> : (

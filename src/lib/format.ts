@@ -1,5 +1,5 @@
 const dateTime = new Intl.DateTimeFormat("es-AR", {
-  dateStyle: "short", timeStyle: "short", timeZone: "America/Argentina/Buenos_Aires",
+  dateStyle: "short", timeStyle: "short", hourCycle: "h23", timeZone: "America/Argentina/Buenos_Aires",
 });
 
 export const formatDateTime = (value: Date) => dateTime.format(value);

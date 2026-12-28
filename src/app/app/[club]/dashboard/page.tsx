@@ -31,6 +31,7 @@ export default async function Dashboard({ params }: PageProps<"/app/[club]/dashb
     { count: data.to_review, one: "rendición para revisar", many: "rendiciones para revisar", href: `${base}/expenses?status=settling` },
     { count: data.observed, one: "gasto para corregir", many: "gastos para corregir", href: `${base}/expenses?status=observed` },
     { count: data.to_record, one: "actividad sin asistencia o resultado", many: "actividades sin asistencia o resultado", href: `${base}/activities?view=pending` },
+    { count: data.reservations, one: "reserva esperando la seña", many: "reservas esperando la seña", href: `${base}/reservations?view=pending` },
   ].filter((t) => t.count > 0);
   const pending = steps.filter((s) => !s.done).length;
 

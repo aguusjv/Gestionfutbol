@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ClubNav, type NavItem } from "@/components/club-nav";
+import { InboxLink } from "@/components/inbox";
 import { Crest } from "@/components/crest";
 import { brandStyle } from "@/lib/color";
 import { getMyClubs, requireStaff } from "@/lib/session";
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: LayoutProps<"/app/[club]">): 
 }
 
 export default async function ClubLayout({ children, params }: LayoutProps<"/app/[club]">) {
-  const { club, can, canSomewhere } = await requireStaff((await params).club);
+  const { club, context, can, canSomewhere } = await requireStaff((await params).club);
   const clubs = await getMyClubs();
   const base = `/app/${club.slug}`;
   const items: (NavItem | false)[] = [
@@ -21,11 +22,15 @@ export default async function ClubLayout({ children, params }: LayoutProps<"/app
     can("people.read") && { href: `${base}/families`, label: "Familias", icon: "families" },
     canSomewhere("enrollments.read") && { href: `${base}/sports`, label: "Categorías", icon: "sports" },
     canSomewhere("enrollments.read") && { href: `${base}/activities`, label: "Agenda deportiva", icon: "agenda" },
+    (can("reservations.read") || canSomewhere("enrollments.read")) && { href: `${base}/calendar`, label: "Calendario", icon: "calendar" },
+    can("reservations.read") && { href: `${base}/reservations`, label: "Reservas", icon: "reservations" },
+    canSomewhere("announcements.manage") && { href: `${base}/announcements`, label: "Comunicados", icon: "announcements" },
     can("charges.read") && { href: `${base}/billing`, label: "Cuotas y pagos", icon: "billing" },
     can("cash.read") && { href: `${base}/treasury`, label: "Tesorería", icon: "treasury" },
     canSomewhere("budgets.read") && { href: `${base}/expenses`, label: "Gastos y presupuestos", icon: "expenses" },
     can("gate.use") && { href: `${base}/gate`, label: "Portería", icon: "gate" },
     can("documents.manage") && { href: `${base}/documents`, label: "Documentación", icon: "documents" },
+    can("facilities.manage") && { href: `${base}/spaces`, label: "Espacios", icon: "spaces" },
     can("settings.manage") && { href: `${base}/settings`, label: "Datos del club", icon: "club" },
     can("settings.manage") && { href: `${base}/settings/catalog`, label: "Sedes y disciplinas", icon: "catalog" },
     can("settings.manage") && { href: `${base}/settings/records`, label: "Tipos de socio", icon: "records" },
@@ -43,6 +48,7 @@ export default async function ClubLayout({ children, params }: LayoutProps<"/app
           <Crest name={club.name} primary={club.primary_color} secondary={club.secondary_color} pattern={club.crest_pattern} size={38} />
           <span className="min-w-0 truncate text-lg font-bold [font-stretch:84%]">{club.name}</span>
         </Link>
+        <div className="ml-auto px-2 md:ml-0 md:px-4"><InboxLink area="app" slug={club.slug} context={context} /></div>
         <ClubNav items={items.filter((i) => i !== false)} />
         <div className="hidden px-4 py-4 text-sm md:mt-auto md:grid md:gap-1">
           <AccountLinks elsewhere={elsewhere} />

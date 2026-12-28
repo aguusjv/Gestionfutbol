@@ -2,7 +2,7 @@
 import clsx from "clsx";
 import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ActionState } from "@/lib/action";
-import { buttonClass, Field, Select } from "./ui";
+import { buttonClass, Field, Select, TextArea } from "./ui";
 
 type Action = (state: ActionState, form: FormData) => Promise<ActionState>;
 const FormContext = createContext<{ state: ActionState; pending: boolean }>({ state: { status: "idle" }, pending: false });
@@ -81,6 +81,11 @@ export function FormField(props: Omit<React.ComponentProps<typeof Field>, "error
 export function FormSelect(props: Omit<React.ComponentProps<typeof Select>, "error">) {
   const { state } = useContext(FormContext);
   return <Select {...props} error={state.fields?.[props.name]} />;
+}
+
+export function FormTextArea(props: Omit<React.ComponentProps<typeof TextArea>, "error">) {
+  const { state } = useContext(FormContext);
+  return <TextArea {...props} error={state.fields?.[props.name]} />;
 }
 
 export function Submit({ children, variant = "primary", className }: {

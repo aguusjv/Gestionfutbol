@@ -141,15 +141,27 @@ await sql.begin(async (tx) => {
       values (${id("horizonte")}, ${id(p)}, ${id(cat)}, ${id(`horizonte.${sport}`)}, 'active', ${START}, ${id("h.secretaria")})`;
   }
 
+  // Espacios: dos canchas y un quincho con seña en el portal, y un gimnasio sólo para el club.
+  const space = async (key: string, name: string, kind: string, prices: [number, number] | null, extra: { slot?: number; slots?: number; deposit?: number; late?: number } = {}) => {
+    await tx`insert into app.resources (id, tenant_id, branch_id, name, kind, is_rentable, in_portal, slot_minutes, max_slots, member_price_minor, guest_price_minor, deposit_percent, late_fee_percent, hold_hours)
+      values (${id(key)}, ${id("horizonte")}, ${id("horizonte.sede")}, ${name}, ${kind}, ${prices !== null}, ${prices !== null}, ${extra.slot ?? 60}, ${extra.slots ?? 2}, ${(prices?.[0] ?? 0) * 100}, ${(prices?.[1] ?? 0) * 100}, ${extra.deposit ?? 0}, ${extra.late ?? 0}, 48)`;
+    if (prices) await tx`insert into app.resource_hours (tenant_id, resource_id, weekday, opens, closes) select ${id("horizonte")}, ${id(key)}, d, '09:00', '24:00' from generate_series(0, 6) d`;
+  };
+  await space("cancha1", "Cancha 1", "court", [18000, 26000], { late: 50 });
+  await space("cancha2", "Cancha 2", "court", [18000, 26000], { late: 50 });
+  await space("quincho", "Quincho", "grill", [40000, 60000], { slot: 300, slots: 1, deposit: 50, late: 50 });
+  await space("gimnasio", "Gimnasio", "gym", null);
+
   // Darío Luna tiene a cargo la Sub-13: un entrenamiento sin asistencia, uno por venir y un partido.
   await tx`insert into app.category_coaches (tenant_id, category_id, user_id, created_by) values (${id("horizonte")}, ${id("cat.sub13")}, ${id("h.entrenador")}, ${id("h.admin")})`;
-  const activity = (kind: "training" | "match", offset: number, time: string, place: string, opponent: string | null = null) => tx`
-    insert into app.activities (tenant_id, category_id, sport_id, kind, starts_at, ends_at, place, opponent, competition, is_home, created_by)
-    select ${id("horizonte")}, ${id("cat.sub13")}, ${id("horizonte.Fútbol")}, ${kind}, t, t + interval '90 minutes', ${place}, ${opponent}, ${opponent ? "Amistoso" : null}, ${opponent ? true : null}, ${id("h.entrenador")}
+  const activity = (kind: "training" | "match", offset: number, time: string, space: string, opponent: string | null = null) => tx`
+    insert into app.activities (tenant_id, category_id, sport_id, kind, starts_at, ends_at, resource_id, opponent, competition, is_home, created_by)
+    select ${id("horizonte")}, ${id("cat.sub13")}, ${id("horizonte.Fútbol")}, ${kind}, t, t + interval '90 minutes', ${id(space)}, ${opponent}, ${opponent ? "Amistoso" : null}, ${opponent ? true : null}, ${id("h.entrenador")}
     from (select (app.today() + ${offset}::int + ${time}::time) at time zone 'America/Argentina/Buenos_Aires' as t) x`;
-  await activity("training", -1, "18:00", "Cancha 2");
-  await activity("training", 2, "18:00", "Cancha 2");
-  await activity("match", 5, "10:30", "Cancha 1", "Deportivo Ficticio");
+
+  await activity("training", -1, "18:00", "cancha2");
+  await activity("training", 2, "18:00", "cancha2");
+  await activity("match", 5, "10:30", "cancha1", "Deportivo Ficticio");
 
   // Tarifas del ejemplo del brief: 12.000 por familia, 9.000 y 11.000 por deporte, 10 % por hermanos.
   const fee = async (name: string, target: { type?: string; sport?: string }, amount: number, perFamily = false) => {
@@ -182,6 +194,13 @@ await sql.begin(async (tx) => {
       values (${id("horizonte")}, ${name}, ${sport ? id(sport) : null}, ${year[0]}, ${year[1]}, ${amount * 100}, ${id("h.directiva")})`;
   }
   await tx`insert into app.expense_settings (tenant_id, second_approval_minor) values (${id("horizonte")}, ${500000 * 100})`;
+  // Una reserva confirmada, un bloqueo y un comunicado, cargados como lo haría la secretaría.
+  await tx`select set_config('app.user_id', ${id("h.secretaria")}, true)`;
+  await tx`select app.book(gen_random_uuid(), ${id("cancha1")}, ${id("bruno")}, (app.today() + 3 + time '20:00') at time zone 'America/Argentina/Buenos_Aires', 1, ${18000 * 100}, null, null)`;
+  await tx`insert into app.resource_blocks (id, tenant_id, resource_id, kind, title, starts_at, ends_at, created_by)
+    select gen_random_uuid(), ${id("horizonte")}, ${id("quincho")}, 'maintenance', 'Pintura del quincho', d + interval '8 hours', d + interval '14 hours', ${id("h.secretaria")}
+    from (select (app.today() + 4)::timestamp at time zone 'America/Argentina/Buenos_Aires' as d) x`;
+  await tx`select app.publish_announcement(gen_random_uuid(), 'Ya se puede reservar desde el portal', 'Las canchas y el quincho se reservan desde acá. Los entrenamientos y partidos ya figuran como ocupados.', 'club', null, true)`;
   await tx`update app.billing_settings set sibling_bp = 1000 where tenant_id = ${id("horizonte")}`;
 });
 await sql.end();

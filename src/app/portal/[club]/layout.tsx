@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { InboxLink } from "@/components/inbox";
 import { Crest } from "@/components/crest";
 import { brandStyle } from "@/lib/color";
 import { getMyClubs, requireClub } from "@/lib/session";
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: LayoutProps<"/portal/[club]">
 }
 
 export default async function PortalLayout({ children, params }: LayoutProps<"/portal/[club]">) {
-  const { club } = await requireClub((await params).club);
+  const { club, context } = await requireClub((await params).club);
   if (!club.has_portal) notFound();
   const elsewhere = (await getMyClubs()).length > 1 || club.is_staff;
   return (
@@ -23,12 +24,15 @@ export default async function PortalLayout({ children, params }: LayoutProps<"/p
             <Crest name={club.name} primary={club.primary_color} secondary={club.secondary_color} pattern={club.crest_pattern} size={38} />
             <span className="truncate text-lg font-bold [font-stretch:84%]">{club.name}</span>
           </Link>
-          <form action={logout}><button className="min-h-11 whitespace-nowrap underline underline-offset-4">Cerrar sesión</button></form>
+          <InboxLink area="portal" slug={club.slug} context={context} />
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-4 py-6">
         {children}
-        {elsewhere && <Link href="/clubs" className="mt-8 inline-flex min-h-11 items-center text-brand-text underline underline-offset-4">Cambiar de club</Link>}
+        <footer className="mt-10 flex flex-wrap gap-x-6 text-brand-text">
+          {elsewhere && <Link href="/clubs" className="inline-flex min-h-11 items-center underline underline-offset-4">Cambiar de club</Link>}
+          <form action={logout}><button className="min-h-11 underline underline-offset-4">Cerrar sesión</button></form>
+        </footer>
       </main>
     </div>
   );

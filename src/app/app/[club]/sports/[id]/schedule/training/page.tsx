@@ -7,6 +7,7 @@ import { TeamHeader } from "@/components/team-header";
 import { Section } from "@/components/ui";
 import { loadOr404 } from "@/lib/load";
 import { requireStaff } from "@/lib/session";
+import { listResources } from "@/modules/facilities/service";
 import { getCategory } from "@/modules/sports/service";
 import { createTrainings } from "@/modules/teams/actions";
 import { weekdays } from "@/modules/teams/schema";
@@ -25,7 +26,7 @@ export default async function NewTraining({ params }: PageProps<"/app/[club]/spo
       <Section title="Programar entrenamientos">
         <ActionForm action={createTrainings.bind(null, slug, id)} className="grid max-w-2xl items-start gap-4 sm:grid-cols-2 [&>div[aria-live]]:sm:col-span-2">
           <input type="hidden" name="id" value={randomUUID()} />
-          <ActivityFields kind="training" />
+          <ActivityFields kind="training" spaces={[...(await listResources(context))]} />
           <fieldset className="border-t border-line pt-4 sm:col-span-2">
             <legend className="sr-only">Repetición</legend>
             <p className="font-semibold">¿Se repite cada semana?</p>

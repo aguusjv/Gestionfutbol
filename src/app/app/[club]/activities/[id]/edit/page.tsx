@@ -6,6 +6,7 @@ import { activityTitle } from "@/components/activity-list";
 import { PageHeader } from "@/components/ui";
 import { loadOr404 } from "@/lib/load";
 import { requireStaffSomewhere } from "@/lib/session";
+import { listResources } from "@/modules/facilities/service";
 import { updateActivity } from "@/modules/teams/actions";
 import { getActivity } from "@/modules/teams/service";
 
@@ -21,7 +22,7 @@ export default async function EditActivity({ params }: PageProps<"/app/[club]/ac
       <PageHeader title={`Editar: ${activityTitle(a)}`} back={{ href: `/app/${club.slug}/activities/${id}`, label: "Volver" }} />
       <ActionForm action={updateActivity.bind(null, slug)} className="grid max-w-2xl items-start gap-4 sm:grid-cols-2 [&>div[aria-live]]:sm:col-span-2">
         <input type="hidden" name="id" value={id} />
-        <ActivityFields kind={a.kind} activity={a} />
+        <ActivityFields kind={a.kind} activity={a} spaces={[...(await listResources(context))]} />
         <p className="text-sm text-muted sm:col-span-2">Si cambia el horario o el lugar, las familias lo ven marcado en su agenda.</p>
         <div className="sm:col-span-2"><Submit>Guardar cambios</Submit></div>
       </ActionForm>

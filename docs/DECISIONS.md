@@ -74,3 +74,18 @@ Las marcadas con ⚑ cambian algo sugerido en el brief.
 | 68 | La falta de documento avisa y no impide convocar; la inscripción suspendida sí impide | El sistema no decide aptitud médica | La decisión queda en quien convoca |
 | 69 | La convocatoria y el resultado llevan número de versión | Si dos personas editan a la vez, la segunda se entera en lugar de pisar | Hay que actualizar la página |
 | 70 | Con asistencia o resultado cargado no se cambia el horario ni se suspende | Lo registrado corresponde a esa fecha | Un error de fecha obliga a crear otra actividad |
+| 71 | Una sola tabla de ocupación, escrita por disparadores, con una restricción que impide superposiciones | Es la única forma de que dos pedidos simultáneos no ganen los dos | No admite usos compartidos con cupo |
+| 72 | Los horarios son semiabiertos: termina a las 19 y otro empieza a las 19 | Es lo que espera cualquiera | No hay tiempo de limpieza entre turnos |
+| 73 | La reserva genera un cargo común por el total y la seña es el mínimo para confirmarla | Se cobra, se recibe y se revierte como una cuota | No hay un recibo aparte de "seña" |
+| 74 | Las pendientes vencen al consultar o al querer ocupar ese horario | No depende de un proceso de fondo | El aviso de vencimiento sale cuando alguien mira o corre el proceso |
+| 75 | Un pago posterior al vencimiento queda como saldo a favor | No se recupera un horario que pudo venderse | Lo resuelve la tesorería |
+| 76 | Precio, seña y plazos se copian en la reserva | Cambiar las tarifas no cambia lo aceptado | — |
+| 77 | Fuera de plazo se cobra un porcentaje fijado por espacio, tomado primero de lo pagado; la secretaría puede perdonarlo con motivo | Regla visible antes de reservar | — |
+| 78 | "Completada" se calcula: es una confirmada que ya pasó | Evita un proceso que cambie estados | — |
+| 79 | El portal muestra horarios ocupados sin decir por qué ni por quién; quien entrena ve "Reserva" sin nombre | Privacidad | Para saber quién es hace falta el permiso |
+| 80 | Quien reserva sin ser del club se carga como persona del padrón | La deuda y el recibo necesitan un responsable | Un paso más para la secretaría |
+| 81 | El aviso se guarda en la misma transacción que el hecho y el correo sale después desde una cola | No se pierde ni se avisa algo que no pasó | Puede repetirse ante un corte en el momento exacto del envío |
+| 82 | Los avisos automáticos no llevan nombres, importes ni documentos | El correo lo puede leer otra persona | Hay que entrar para ver el detalle |
+| 83 | Suspender o cambiar una serie avisa una sola vez | Veinte avisos iguales se ignoran | El texto habla de una fecha y remite a la agenda |
+| 84 | El correo sale por un adaptador que sólo acepta un servidor local | No puede salir nada real por error | Sumar un proveedor es una decisión de costo |
+| 85 | Los procesos de fondo se llaman por una ruta con clave, y sus funciones rechazan cualquier sesión | Sirve con cualquier programador | La clave hay que rotarla como cualquier otra |

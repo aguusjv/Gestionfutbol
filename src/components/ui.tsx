@@ -92,6 +92,15 @@ export function Field({ label, name, id = name, hint, error, className, ...input
   );
 }
 
+export function TextArea({ label, name, id = name, hint, error, ...input }: FieldShell & React.ComponentProps<"textarea">) {
+  const shell = { label, name, id, hint, error };
+  return (
+    <Shell {...shell}>
+      <textarea id={id} name={name} aria-invalid={error ? true : undefined} aria-describedby={describedBy(shell)} className={clsx(control, "py-2")} {...input} />
+    </Shell>
+  );
+}
+
 export function Select({ label, name, id = name, hint, error, options, placeholder, ...select }:
   FieldShell & { options: { value: string; label: string }[]; placeholder?: string } & React.ComponentProps<"select">) {
   const shell = { label, name, id, hint, error };

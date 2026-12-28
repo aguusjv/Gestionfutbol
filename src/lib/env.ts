@@ -7,6 +7,11 @@ const schema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(10),
   SUPABASE_SECRET_KEY: z.string().min(10),
+  /** Sin adaptador, los correos quedan en la cola y no sale nada. */
+  MAIL_ADAPTER: z.enum(["none", "mailpit"]).default("none"),
+  MAIL_URL: z.url().optional(),
+  /** Habilita POST /api/jobs. Sin valor, esa ruta no existe. */
+  JOBS_SECRET: z.string().min(32).optional(),
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
 });
 

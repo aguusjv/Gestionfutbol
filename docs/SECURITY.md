@@ -30,6 +30,11 @@
 | Quien entrena y toca otra categoría | `my_teams()` en servicio y RLS | `teams.test.ts`, `planteles.spec.ts` |
 | Familia que mira asistencia o convocatoria de otros chicos | RLS por persona a cargo | `teams.test.ts` |
 | Contar dos veces un cobro | Un solo pago vigente por cobro y un solo renglón del extracto por movimiento | `treasury.test.ts` |
+| Dos reservas en el mismo horario, o encima de un entrenamiento | Restricción de exclusión en la base sobre una ocupación única | `facilities.test.ts`, `reservas.spec.ts` |
+| Cambiar precio, seña o estado de una reserva | La tabla no se escribe directo: sólo por funciones que validan permiso y plazo | `facilities.test.ts` |
+| Familia que averigua quién usa una cancha | El portal recibe sólo intervalos ocupados | `facilities.test.ts` |
+| Escribirle a quien no corresponde | La base calcula los destinatarios y valida el alcance de quien publica | `notifications.test.ts` |
+| Leer o disparar la cola de correos de otros clubes | Las funciones de fondo rechazan sesiones; la ruta exige una clave y sin ella responde 404 | `notifications.test.ts`, `reservas.spec.ts` |
 | Alterar la auditoría | Disparador que rechaza cambios y borrados | `roles.test.ts` |
 
 La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` no se expone por la API de Supabase.
@@ -44,7 +49,8 @@ La aplicación se conecta con `app_server`, no con `postgres`. El esquema `app` 
 7. **Retención y borrado** de datos personales: falta definir la política con asesoría legal.
 8. **Los archivos no pasan por un antivirus.** Se limita el tipo y se fuerza la descarga. Hace falta un análisis antes de recibir archivos reales.
 9. **El permiso de ver legajos es para todos los tipos.** Si el club carga aptos médicos, conviene separar ese permiso antes del piloto.
-10. **Un carnet compartido por captura funciona** hasta que se anule. Portería tiene que comparar nombre y edad.
+10. **Las funciones de fondo confían en el servidor.** Las llama `app_server` sin usuario; si se filtrara esa conexión, podría leer correos en cola.
+11. **Un carnet compartido por captura funciona** hasta que se anule. Portería tiene que comparar nombre y edad.
 
 ## Antes de datos reales
 Segundo factor, invitaciones por correo, backup restaurado con tiempos medidos, revisión de permisos, alertas, política de privacidad y retención revisadas por un profesional, y contrato con el club. Este documento no certifica cumplimiento normativo.

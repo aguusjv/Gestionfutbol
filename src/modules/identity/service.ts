@@ -184,6 +184,7 @@ const requires: Record<string, string> = {
   "charges.read": "people.read", "charges.manage": "charges.read", "payments.manage": "charges.read", "fees.manage": "charges.read",
   "cash.read": "charges.read", "cash.manage": "cash.read", "cash.reopen": "cash.read",
   "teams.manage": "enrollments.read", "teams.own": "enrollments.read",
+  "reservations.read": "people.read", "reservations.manage": "reservations.read",
   "budgets.manage": "budgets.read", "expenses.request": "budgets.read", "expenses.approve": "budgets.read", "gate.override": "gate.use",
 };
 

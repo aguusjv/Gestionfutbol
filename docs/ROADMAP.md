@@ -10,18 +10,18 @@ Cada entrega es un corte usable y se cierra con sus pruebas. Los tiempos son de 
 | **E4** ✓ | Cajas, movimientos, conciliación, cierres, informes | T19 | Hecho |
 | **E5** ✓ | Presupuestos, solicitudes, aprobaciones, pagos, rendición y aportes | T10 a T14 | Hecho |
 | **E6** ✓ | Planteles, entrenamientos con asistencia, partidos | T16 | Hecho |
-| **E7** | Agenda, espacios, reservas, avisos | T15, T21 | 1 a 3 h |
+| **E7** ✓ | Espacios, reservas, calendario, comunicados y avisos | T15, T21 en parte | Hecho |
 | **E8** | Segundo factor, backups, monitoreo, endurecimiento | T17, T20, T21 | 1 a 2 h, más ensayo de restauración |
 | **E9** | Mercado Pago de prueba, staging y piloto | T18 y lista previa a producción | Depende de cuentas y del club |
 
 E2 y E3 completan P0, el recorrido de la familia Acosta.
 
-## Próximo: E7
-1. Espacios del club: canchas, salones, horarios y costo.
-2. Entrenamientos y partidos ocupan un espacio. La base impide que dos cosas compartan lugar y hora.
-3. Reservas desde el portal y desde el club, con cancelación.
-4. Calendario por día y semana, con filtros.
-5. Avisos por correo al buzón de prueba: cambios de horario, vencimientos y gastos por aprobar.
+## Próximo: E8
+1. Segundo factor, obligatorio para cuentas con permisos sensibles.
+2. Copia de seguridad y ensayo de restauración con tiempos medidos (T17).
+3. Alertas de errores, de la cola de correos y de los procesos de fondo.
+4. Repaso de permisos, límites y dependencias (T20).
+5. Lo que falta de T21: lector de pantalla y corte de red.
 
 ## Decisiones del club que hacen falta
 | Para | Pregunta | Supuesto si no hay respuesta |
@@ -32,4 +32,5 @@ E2 y E3 completan P0, el recorrido de la familia Acosta.
 | E3 | ¿Qué pasa con el acceso del tutor cuando la persona cumple 18? | Se avisa y decide el club |
 | E5 | ¿Quién aprueba los gastos y desde qué importe hacen falta dos personas? | Aprueba comisión directiva; nadie aprueba lo que pidió. Alcanza con una persona hasta que el club fije un importe en Reglas. En la demo, dos desde 500.000 |
 | E6 | ¿Quien entrena puede ver todas las categorías de su disciplina o sólo las suyas? | Ve todas las de su disciplina, sin contactos ni deuda, y organiza sólo las suyas |
+| E7 | ¿Cuánto cobrar de seña y por cancelar tarde? | Lo fija el club en cada espacio. En la demo, 50 % |
 | E8 | Hosting, proveedor de correo y su costo | Nada se contrata sin autorización |

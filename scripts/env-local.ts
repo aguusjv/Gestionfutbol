@@ -18,6 +18,8 @@ if (!["127.0.0.1", "localhost"].includes(new URL(adminUrl).hostname)) {
 const previous = existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "";
 const password = /app_server:([0-9a-f]{48})@/.exec(previous)?.[1] ?? randomBytes(24).toString("hex");
 
+const jobsSecret = /JOBS_SECRET=([0-9a-f]{48})/.exec(previous)?.[1] ?? randomBytes(24).toString("hex");
+
 const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
 // ALTER ROLE no admite parámetros; la contraseña es hexadecimal generada acá.
 await sql.unsafe(`alter role app_server login password '${password}'`);
@@ -35,6 +37,9 @@ SUPABASE_URL=${status.API_URL}
 SUPABASE_PUBLISHABLE_KEY=${status.PUBLISHABLE_KEY}
 SUPABASE_SECRET_KEY=${status.SECRET_KEY}
 ADMIN_DATABASE_URL=${adminUrl}
+MAIL_ADAPTER=mailpit
+MAIL_URL=http://127.0.0.1:54324
+JOBS_SECRET=${jobsSecret}
 TRUSTED_PROXY_HOPS=0
 `,
   { mode: 0o600 },

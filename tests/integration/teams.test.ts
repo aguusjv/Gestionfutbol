@@ -23,7 +23,7 @@ async function setup() {
       values (${club.id}, ${personId}, ${categoryId}, ${sportId}, 'active', ${day(-60)}) returning id`)[0]!.id;
   const [ana, beto, cata] = [await club.person("Ana"), await club.person("Beto"), await club.person("Cata")];
   const enrollments = { ana: await enroll(ana), beto: await enroll(beto), cata: await enroll(cata) };
-  const slot = (date: string, extra = {}) => ({ id: randomUUID(), date, time: "18:00", minutes: 90, place: "Cancha 1", notes: null, ...extra });
+  const slot = (date: string, extra = {}) => ({ id: randomUUID(), date, time: "18:00", minutes: 90, resourceId: null as string | null, place: "Cancha 1", notes: null, ...extra });
   const training = async (date = day(-1), extra = {}, context: Context = coach.context, categoryId = team.id) => {
     const input = { ...slot(date, extra), days: [] };
     await teams.createTrainings(context, categoryId, input);
@@ -82,8 +82,8 @@ describe("entrenamientos y asistencia", () => {
     const from = "2027-03-01"; // lunes
     await s.training("2027-03-03");
     const series = { ...s.slot(from), days: [1, 3], until: "2027-03-14" };
-    expect(await teams.createTrainings(s.coach, s.team.id, series)).toEqual({ created: 3, skipped: 1 });
-    expect(await teams.createTrainings(s.coach, s.team.id, series)).toEqual({ created: 0, skipped: 0 });
+    expect(await teams.createTrainings(s.coach, s.team.id, series)).toEqual({ created: 3, skipped: 1, taken: [] });
+    expect(await teams.createTrainings(s.coach, s.team.id, series)).toEqual({ created: 0, skipped: 0, taken: [] });
     const both = await Promise.all([s.coach, s.second].map((c) => code(teams.createTrainings(c, s.team.id, { ...s.slot("2027-04-01"), days: [1, 3], until: "2027-04-30" }))));
     expect(both.sort()).toEqual(["activity_exists", "ok"]);
     expect(await code(s.training("2027-03-03"))).toBe("activity_exists");

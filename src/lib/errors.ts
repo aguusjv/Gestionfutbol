@@ -51,6 +51,17 @@ const messages = {
   activity_not_started: "Todavía no llegó la fecha.",
   activity_recorded: "Ya tiene asistencia o resultado cargado: no se puede cambiar el horario ni el lugar.",
   player_not_eligible: "Alguien de la lista no puede participar: revisá su inscripción o su disponibilidad.",
+  slot_taken: "Ese espacio ya está ocupado en ese horario.",
+  slot_past: "Ese horario ya pasó.",
+  outside_hours: "Ese espacio no se alquila en ese horario.",
+  resource_inactive: "Ese espacio no está disponible.",
+  members_only: "Ese espacio es sólo para socios con la membresía al día en el padrón.",
+  slots_invalid: "Elegí otra cantidad de turnos.",
+  too_far_ahead: "Todavía no se puede reservar con tanta anticipación.",
+  too_many_open: "Ya tenés el máximo de reservas abiertas en ese espacio.",
+  price_changed: "El precio cambió. Revisalo de nuevo antes de reservar.",
+  reservation_expired: "La reserva venció porque no se registró la seña a tiempo.",
+  audience_empty: "Nadie de ese grupo tiene una cuenta para recibirlo.",
   stale: "Otra persona lo cambió mientras lo editabas. Actualizá la página para no pisar sus datos.",
   line_mismatch: "El movimiento elegido no coincide con el renglón del extracto.",
   payment_repeated: "Ese envío ya se usó para otro pago. Actualizá la página y volvé a cargarlo.",
@@ -96,6 +107,7 @@ export function toDomainError(error: unknown): DomainError | undefined {
   if (pg.code === "23P01" && pg.constraint_name === "memberships_number_owner") {
     return new DomainError("number_taken", { fields: { memberNumber: messages.number_taken } });
   }
+  if (pg.code === "23P01" && pg.constraint_name === "occupancies_no_overlap") return new DomainError("slot_taken");
   // FK compuesta: el ID enviado es de otro club o no existe.
   if (pg.code === "23503") return new DomainError("not_found");
   if (pg.code === "23514" || pg.code === "22P02" || pg.code === "22007" || pg.code === "22008") {

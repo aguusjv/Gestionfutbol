@@ -6,6 +6,8 @@ import { type ActionState, parseForm, runAction } from "@/lib/action";
 import { DomainError, toDomainError } from "@/lib/errors";
 import { text, uuid } from "@/lib/fields";
 import { requireStaff } from "@/lib/session";
+import { formatDay } from "@/lib/format";
+import { withAlternatives } from "@/modules/facilities/service";
 import * as schema from "./schema";
 import * as service from "./service";
 
@@ -54,10 +56,11 @@ export async function createTrainings(slug: string, categoryId: string, _: Actio
   return runAction(async () => {
     const { context } = await requireStaff(slug);
     const input = parseForm(schema.trainingSchema, form);
-    const { created, skipped } = await service.createTrainings(context, uuid.parse(categoryId), input);
+    const { created, skipped, taken } = await withAlternatives(context, input, () => service.createTrainings(context, uuid.parse(categoryId), input));
     refresh(slug);
-    if (skipped === 0) redirect(`/app/${slug}/sports/${categoryId}/schedule`);
-    return { message: `Se programaron ${created}. ${skipped === 1 ? "1 fecha ya tenía" : `${skipped} fechas ya tenían`} una actividad en ese horario y quedó como estaba.` };
+    if (skipped + taken.length === 0) redirect(`/app/${slug}/sports/${categoryId}/schedule`);
+    return { message: [`Se programaron ${created}.`, skipped > 0 && `${skipped === 1 ? "1 fecha ya tenía" : `${skipped} fechas ya tenían`} una actividad en ese horario y quedó como estaba.`,
+      taken.length > 0 && `El espacio estaba ocupado y no se programó: ${taken.map(formatDay).join("; ")}.`].filter(Boolean).join(" ") };
   });
 }
 
@@ -65,7 +68,7 @@ export async function createMatch(slug: string, categoryId: string, _: ActionSta
   return runAction(async () => {
     const { context } = await requireStaff(slug);
     const input = parseForm(schema.matchSchema, form);
-    await service.createMatch(context, uuid.parse(categoryId), input);
+    await withAlternatives(context, input, () => service.createMatch(context, uuid.parse(categoryId), input));
     refresh(slug);
     redirect(`/app/${slug}/activities/${input.id}`);
   });
@@ -75,7 +78,7 @@ export async function updateActivity(slug: string, _: ActionState, form: FormDat
   return runAction(async () => {
     const { context } = await requireStaff(slug);
     const input = parseForm(schema.activityEditSchema, form);
-    await service.updateActivity(context, input);
+    await withAlternatives(context, input, () => service.updateActivity(context, input));
     refresh(slug);
     redirect(`/app/${slug}/activities/${input.id}`);
   });

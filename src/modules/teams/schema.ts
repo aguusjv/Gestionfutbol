@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { calendarDate, optionalText, text, uuid } from "@/lib/fields";
+import { calendarDate, optionalUuid, optionalText, text, uuid } from "@/lib/fields";
 
 export const attendanceStatus = { present: "Presente", absent: "Ausente", justified: "Justificado" } as const;
 export type AttendanceStatus = keyof typeof attendanceStatus;
@@ -13,12 +13,16 @@ const minutes = z.coerce.number({ error: "Usá sólo números." }).int("Usá un 
 const optionalInt = (max: number) => z.preprocess((v) => (v === "" || v === undefined ? null : v),
   z.coerce.number({ error: "Usá sólo números." }).int("Usá un número entero.").min(0, "No puede ser negativo.").max(max, `Como máximo, ${max}.`).nullable());
 
+/** El espacio del club y un lugar escrito se contradicen: no se elige por la persona. De visitante, el espacio no cuenta. */
+const onePlace = (v: { resourceId: string | null; place: string | null; side?: string }) => !(v.resourceId && v.place && v.side !== "away");
+const twoPlaces = { path: ["place"], message: "Ya elegiste un espacio del club. Para usar otro lugar, cambiá el espacio a «Otro lugar»." };
+
 export const trainingSchema = z.object({
-  id: uuid, date: calendarDate, time, minutes, place: optionalText(120), notes: optionalText(500),
+  id: uuid, date: calendarDate, time, minutes, resourceId: optionalUuid, place: optionalText(120), notes: optionalText(500),
   until: z.preprocess((v) => (v === "" ? undefined : v), calendarDate.optional()),
   // Un solo día marcado llega como texto suelto.
   days: z.preprocess((v) => (v === undefined ? [] : [v].flat()), z.array(z.coerce.number().int().min(0).max(6))),
-}).refine((v) => !v.until || v.until >= v.date, { path: ["until"], message: "Tiene que ser posterior a la primera fecha." })
+}).refine(onePlace, twoPlaces).refine((v) => !v.until || v.until >= v.date, { path: ["until"], message: "Tiene que ser posterior a la primera fecha." })
   .refine((v) => !v.until || v.days.length > 0, { path: ["days"], message: "Elegí al menos un día." })
   .refine((v) => !v.until || seriesDates(v.date, v.until, v.days).length > 0, { path: ["until"], message: "En ese período no cae ninguno de esos días." })
   .refine((v) => !v.until || seriesDates(v.date, v.until, v.days).length <= MAX_SERIES, { path: ["until"], message: `Son más de ${MAX_SERIES} entrenamientos. Acortá el período.` });
@@ -35,12 +39,12 @@ export function seriesDates(from: string, until: string, days: number[]) {
 }
 
 const matchFields = {
-  id: uuid, date: calendarDate, time, minutes, place: optionalText(120), notes: optionalText(500),
+  id: uuid, date: calendarDate, time, minutes, resourceId: optionalUuid, place: optionalText(120), notes: optionalText(500),
   opponent: text(2, 80, "Ingresá el rival."), competition: optionalText(80), side: z.enum(["home", "away"], { error: "Elegí una opción." }),
 };
-export const matchSchema = z.object(matchFields);
+export const matchSchema = z.object(matchFields).refine(onePlace, twoPlaces);
 export type MatchInput = z.output<typeof matchSchema>;
-export const activityEditSchema = z.object({ ...matchFields, opponent: optionalText(80), side: z.enum(["home", "away"]).optional() });
+export const activityEditSchema = z.object({ ...matchFields, opponent: optionalText(80), side: z.enum(["home", "away"]).optional() }).refine(onePlace, twoPlaces);
 export type ActivityEdit = z.output<typeof activityEditSchema>;
 
 export const profileSchema = z.object({
